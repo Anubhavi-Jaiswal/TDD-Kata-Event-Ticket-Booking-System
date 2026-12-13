@@ -21,7 +21,7 @@ const cancel = (bookingId: string, token: string) =>
 
 async function tokensForUsers(count: number) {
   const users = await Promise.all(Array.from({ length: count }, () => createUser()));
-  return users.map(tokenFor);
+  return users.map((user) => tokenFor(user));
 }
 
 const countStatuses = (responses: request.Response[]) =>
