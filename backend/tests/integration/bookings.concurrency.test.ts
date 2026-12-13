@@ -102,6 +102,26 @@ describe('concurrent cancellations', () => {
     await expectSeatInvariant(event.id);
   });
 
+  it('10 simultaneous cancels with other bookings present: seats restored exactly once', async () => {
+    // Other confirmed bookings leave headroom below totalSeats, so the CHECK constraint
+    // could NOT catch a double restore here; only the conditional status flip prevents it.
+    const owner = await createUser();
+    const other = await createUser();
+    const event = await createEvent({ totalSeats: 40, availableSeats: 17 });
+    await createBooking({ userId: other.id, eventId: event.id, tickets: 20 });
+    const booking = await createBooking({ userId: owner.id, eventId: event.id, tickets: 3 });
+    const token = tokenFor(owner);
+
+    const responses = await Promise.all(
+      Array.from({ length: 10 }, () => cancel(booking.id, token)),
+    );
+
+    expect(countStatuses(responses)).toEqual({ 200: 1, 409: 9 });
+    const after = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+    expect(after.availableSeats).toBe(20);
+    await expectSeatInvariant(event.id);
+  });
+
   it('bookings and cancellations racing each other keep the seat invariant', async () => {
     const event = await createEvent({ totalSeats: 6 });
     const owners = await Promise.all(Array.from({ length: 6 }, () => createUser()));
