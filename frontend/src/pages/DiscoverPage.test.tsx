@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { makeEvent, pageMeta } from '../test/fixtures.ts';
 import { deferred, fail, ok, type RecordedRequest } from '../test/mockApi.ts';
@@ -180,6 +180,32 @@ describe('DiscoverPage: filters', () => {
     expect(await screen.findByText('Max price must be at least the min price')).toBeInTheDocument();
     expect(screen.getByText('End date must be on or after the start date')).toBeInTheDocument();
     expect(api.calls('GET /events/search')).toHaveLength(0);
+  });
+
+  it('keeps keyboard focus in the search box after searching with Enter', async () => {
+    const { api } = renderRoute('/');
+    api.on('GET /events', ok([jazz], pageMeta()));
+    api.on('GET /events/search', ok([jazz], pageMeta()));
+    await screen.findByRole('article', { name: 'Jazz Under the Stars' });
+
+    await userEvent.type(screen.getByLabelText('Search events'), 'jazz{Enter}');
+
+    await waitFor(() => expect(api.calls('GET /events/search')).toHaveLength(1));
+    await screen.findByRole('article', { name: 'Jazz Under the Stars' });
+    expect(screen.getByLabelText('Search events')).toHaveFocus();
+  });
+
+  it('shows the filters from the URL again after going back', async () => {
+    const { api, router } = renderRoute('/');
+    api.on('GET /events', ok([jazz], pageMeta()));
+    api.on('GET /events/search', ok([jazz], pageMeta()));
+    await screen.findByRole('article', { name: 'Jazz Under the Stars' });
+    await userEvent.type(screen.getByLabelText('Search events'), 'jazz{Enter}');
+    await waitFor(() => expect(router.state.location.search).toBe('?name=jazz'));
+
+    await act(() => router.navigate(-1));
+
+    await waitFor(() => expect(screen.getByLabelText('Search events')).toHaveValue(''));
   });
 
   it('offers to clear filters when nothing matches, and clearing lists everything again', async () => {
