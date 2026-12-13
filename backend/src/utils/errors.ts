@@ -25,12 +25,6 @@ export class ValidationError extends AppError {
   }
 }
 
-export class BadRequestError extends AppError {
-  constructor(message: string) {
-    super(400, message);
-  }
-}
-
 export class UnauthorizedError extends AppError {
   constructor(message = 'Authentication required') {
     super(401, message);

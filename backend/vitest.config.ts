@@ -12,6 +12,14 @@ export default defineConfig({
       BCRYPT_SALT_ROUNDS: '4',
       DATABASE_URL: TEST_DATABASE_URL,
     },
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      // Generated Prisma client, type declarations and the listen() entry point.
+      exclude: ['src/generated/**', 'src/types/**', 'src/server.ts'],
+      reporter: ['text', 'html', 'json-summary'],
+      reportsDirectory: 'coverage',
+    },
     projects: [
       {
         extends: true,

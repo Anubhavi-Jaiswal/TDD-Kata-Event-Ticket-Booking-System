@@ -95,4 +95,17 @@ describe('GET /api/auth/me (authenticate middleware)', () => {
     expect(res.status).toBe(401);
     expect(res.body).toEqual(unauthorized('User no longer exists'));
   });
+
+  it.each([
+    ['no subject', { role: 'USER' }, {}],
+    ['an unknown role', { role: 'SUPERUSER' }, { subject: 'some-id' }],
+    ['no role', {}, { subject: 'some-id' }],
+  ])('rejects a correctly signed token with %s', async (_case, payload, options) => {
+    const token = jwt.sign(payload, process.env.JWT_SECRET!, { algorithm: 'HS256', ...options });
+
+    const res = await me().set(bearer(token));
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual(unauthorized('Invalid token'));
+  });
 });
