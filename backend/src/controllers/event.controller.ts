@@ -17,6 +17,11 @@ export const eventController = {
     sendSuccess(res, { message: 'Events retrieved', data: events, meta });
   },
 
+  async update(req: Request, res: Response) {
+    const event = await eventService.update(req.params.id as string, req.body);
+    sendSuccess(res, { message: 'Event updated', data: event });
+  },
+
   async getById(req: Request, res: Response) {
     const event = await eventService.getById(req.params.id as string);
     sendSuccess(res, { message: 'Event retrieved', data: event });

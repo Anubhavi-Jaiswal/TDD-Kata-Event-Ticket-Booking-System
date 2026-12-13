@@ -67,6 +67,16 @@ export const createEventSchema = z.strictObject({
   totalSeats: seatCount('Total seats'),
 });
 
+/**
+ * Any subset of the descriptive fields, date and price. Capacity is deliberately absent
+ * (blueprint D-7): seat counts only change through add-seats, which keeps
+ * 0 <= availableSeats <= totalSeats trivially true. Strict, so sending them is a 400.
+ */
+export const updateEventSchema = createEventSchema
+  .omit({ totalSeats: true })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, 'Provide at least one field to update');
+
 export const eventIdParamSchema = z.strictObject({
   id: z.uuid({ error: 'Must be a valid event id' }),
 });
@@ -127,5 +137,6 @@ export const searchEventsQuerySchema = listEventsQuerySchema
   });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;

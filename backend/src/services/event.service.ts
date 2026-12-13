@@ -2,16 +2,24 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { eventRepository } from '../repositories/event.repository.js';
 import { ConflictError, NotFoundError } from '../utils/errors.js';
 import { buildPaginationMeta, toSkipTake } from '../utils/pagination.js';
-import { isUniqueViolation } from '../utils/prismaErrors.js';
+import { isRecordNotFound, isUniqueViolation } from '../utils/prismaErrors.js';
 import { toEventResponse } from '../utils/serializers.js';
-import type { CreateEventInput, SearchEventsQuery } from '../validators/event.validators.js';
+import type {
+  CreateEventInput,
+  SearchEventsQuery,
+  UpdateEventInput,
+} from '../validators/event.validators.js';
 
-/** The unique index on eventCode is the source of truth for duplicates (race-safe). */
-async function withUniqueCode<T>(operation: () => Promise<T>): Promise<T> {
+/**
+ * Runs a write and translates database outcomes into API errors. The database decides
+ * (race-safe): the unique index on eventCode -> 409, a missing row -> 404.
+ */
+async function translateWriteErrors<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
   } catch (error) {
     if (isUniqueViolation(error)) throw new ConflictError('Event code already exists');
+    if (isRecordNotFound(error)) throw new NotFoundError('Event not found');
     throw error;
   }
 }
@@ -42,7 +50,7 @@ function buildUpcomingWhere(filters: Partial<SearchEventsQuery>): Prisma.EventWh
 
 export const eventService = {
   async create(input: CreateEventInput) {
-    const event = await withUniqueCode(() => eventRepository.create(input));
+    const event = await translateWriteErrors(() => eventRepository.create(input));
     return toEventResponse(event);
   },
 
@@ -58,6 +66,11 @@ export const eventService = {
       events: items.map(toEventResponse),
       meta: buildPaginationMeta({ page, limit, totalItems }),
     };
+  },
+
+  async update(id: string, input: UpdateEventInput) {
+    const event = await translateWriteErrors(() => eventRepository.update(id, input));
+    return toEventResponse(event);
   },
 
   async getById(id: string) {

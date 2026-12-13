@@ -8,6 +8,7 @@ import {
   eventIdParamSchema,
   listEventsQuerySchema,
   searchEventsQuerySchema,
+  updateEventSchema,
 } from '../validators/event.validators.js';
 
 export const eventRouter = Router();
@@ -21,3 +22,9 @@ eventRouter.get('/search', validate({ query: searchEventsQuerySchema }), eventCo
 eventRouter.get('/:id', validate({ params: eventIdParamSchema }), eventController.getById);
 
 eventRouter.post('/', ...adminOnly, validate({ body: createEventSchema }), eventController.create);
+eventRouter.put(
+  '/:id',
+  ...adminOnly,
+  validate({ params: eventIdParamSchema, body: updateEventSchema }),
+  eventController.update,
+);

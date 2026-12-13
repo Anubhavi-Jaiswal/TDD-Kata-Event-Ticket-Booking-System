@@ -1,6 +1,6 @@
 import { prisma } from '../config/prisma.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import type { CreateEventInput } from '../validators/event.validators.js';
+import type { CreateEventInput, UpdateEventInput } from '../validators/event.validators.js';
 
 export interface FindEventsOptions {
   where: Prisma.EventWhereInput;
@@ -12,6 +12,10 @@ export interface FindEventsOptions {
 export const eventRepository = {
   create(data: CreateEventInput) {
     return prisma.event.create({ data: { ...data, availableSeats: data.totalSeats } });
+  },
+
+  update(id: string, data: UpdateEventInput) {
+    return prisma.event.update({ where: { id }, data });
   },
 
   findById(id: string) {
