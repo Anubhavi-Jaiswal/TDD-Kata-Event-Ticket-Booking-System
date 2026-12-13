@@ -9,5 +9,6 @@ export function seatStatus(available: number, total: number): { label: string; t
   if (available <= Math.max(5, Math.ceil(total * 0.1))) {
     return { label: `Only ${available} left`, tone: 'warning' };
   }
-  return { label: `${available} ${available === 1 ? 'seat' : 'seats'} left`, tone: 'success' };
+  // Always more than 5 here, so the label is plural.
+  return { label: `${available} seats left`, tone: 'success' };
 }

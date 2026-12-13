@@ -53,7 +53,8 @@ export function parseEventQuery(params: URLSearchParams): EventQuery {
     to: /^\d{4}-\d{2}-\d{2}$/.test(text('to')) ? text('to') : '',
     minPrice: text('minPrice'),
     maxPrice: text('maxPrice'),
-    sort: sort in SORT_OPTIONS ? (sort as SortKey) : 'date',
+    // Object.hasOwn, not `in`: `in` also accepts inherited names such as "constructor".
+    sort: Object.hasOwn(SORT_OPTIONS, sort) ? (sort as SortKey) : 'date',
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
 }

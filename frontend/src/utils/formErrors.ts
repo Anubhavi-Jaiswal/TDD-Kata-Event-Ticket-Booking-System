@@ -16,7 +16,9 @@ export function applyServerErrors<T extends FieldValues>(
   const apiError =
     error instanceof ApiError ? error : new ApiError(0, 'Something went wrong. Please try again.');
 
-  const fieldForMessage = messageFields[apiError.message];
+  const fieldForMessage = Object.hasOwn(messageFields, apiError.message)
+    ? messageFields[apiError.message]
+    : undefined;
   if (fieldForMessage) {
     setError(fieldForMessage, { type: 'server', message: apiError.message }, { shouldFocus: true });
     return null;

@@ -66,7 +66,9 @@ describe('applyServerErrors', () => {
   });
 
   it('does not treat inherited object names in a message as field mappings', () => {
-    const { message, setError } = run(new ApiError(409, 'constructor'), { 'Email is taken': 'email' });
+    const { message, setError } = run(new ApiError(409, 'constructor'), {
+      'Email is taken': 'email',
+    });
 
     expect(message).toBe('constructor');
     expect(setError).not.toHaveBeenCalled();
