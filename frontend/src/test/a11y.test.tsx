@@ -47,7 +47,7 @@ describe('accessibility (axe)', () => {
     expect(await violations()).toEqual([]);
   });
 
-  it('Login with errors and Register', async () => {
+  it('Login with validation errors', async () => {
     renderRoute('/login');
     await userEvent.click(await screen.findByRole('button', { name: 'Log in' }));
     await screen.findByText('Email is required');
@@ -96,7 +96,7 @@ describe('accessibility (axe)', () => {
     expect(await violations(dialog)).toEqual([]);
   });
 
-  it('Not found and admins-only pages', async () => {
+  it('Not found page', async () => {
     renderRoute('/nope');
     await screen.findByRole('heading', { name: 'Page not found' });
     expect(await violations()).toEqual([]);
