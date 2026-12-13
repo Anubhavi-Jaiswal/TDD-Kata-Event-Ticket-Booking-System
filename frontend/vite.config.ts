@@ -16,6 +16,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    // Pin a non-UTC zone so date tests are deterministic and catch UTC/local mix-ups.
+    env: { TZ: 'Asia/Kolkata' },
     setupFiles: ['src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
