@@ -47,9 +47,18 @@ function AdminsOnly() {
   );
 }
 
-/** Login and sign-up pages: a logged-in user has no business there. */
+/**
+ * Login and sign-up pages. Once a user is logged in (already, or by submitting the form)
+ * this sends them on: to the protected page that sent them here, else home. Being the only
+ * place that redirects avoids racing a second navigation from the form.
+ */
 export function GuestRoute() {
   const { user, checking } = useAuth();
+  const location = useLocation();
   if (checking) return <SessionCheck />;
-  return user ? <Navigate to="/" replace /> : <Outlet />;
+  if (user) {
+    const from = (location.state as { from?: string } | null)?.from;
+    return <Navigate to={from?.startsWith('/') && !from.startsWith('//') ? from : '/'} replace />;
+  }
+  return <Outlet />;
 }
