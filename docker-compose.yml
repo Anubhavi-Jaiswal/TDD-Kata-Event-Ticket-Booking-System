@@ -1,0 +1,41 @@
+# Local PostgreSQL for development and for integration tests.
+# Credentials here are local-only defaults for throwaway containers, not secrets.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: ticketing-db
+    environment:
+      POSTGRES_USER: ticketing
+      POSTGRES_PASSWORD: ticketing
+      POSTGRES_DB: ticketing_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ticketing -d ticketing_dev']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Isolated test database: separate container, data kept in memory (tmpfs),
+  # so every restart starts clean and tests never touch dev data.
+  db-test:
+    image: postgres:17-alpine
+    container_name: ticketing-db-test
+    environment:
+      POSTGRES_USER: ticketing
+      POSTGRES_PASSWORD: ticketing
+      POSTGRES_DB: ticketing_test
+    ports:
+      - '5433:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ticketing -d ticketing_test']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
