@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { makeAdmin } from '../test/fixtures.ts';
 import { renderRoute } from '../test/renderRoute.tsx';
 
+// /events/:id is covered by EventDetailsPage.test.tsx (it needs the event from the API).
 describe('routes', () => {
   it.each([
     ['/', 'Discover events'],
-    ['/events/2b1f0c56-9a0e-4c4b-8a53-1d3f5e7a9b10', 'Event details'],
     ['/login', 'Welcome back'],
     ['/register', 'Create your account'],
     ['/bookings', 'My bookings'],

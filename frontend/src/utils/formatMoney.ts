@@ -21,3 +21,12 @@ export function formatMoney(amount: string): string {
 export function formatPrice(amount: string): string {
   return Number(amount) === 0 ? 'Free' : formatMoney(amount);
 }
+
+/**
+ * price × quantity as an API-style decimal string, computed in whole paise so no
+ * floating-point cents appear ("1499.50" × 3 = "4498.50"). The server computes the real total.
+ */
+export function multiplyMoney(amount: string, quantity: number): string {
+  const paise = Math.round(Number(amount) * 100) * quantity;
+  return (paise / 100).toFixed(2);
+}
