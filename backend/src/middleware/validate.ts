@@ -23,6 +23,24 @@ function toFieldErrors(error: ZodError): FieldError[] {
 }
 
 /**
+ * PostgreSQL text columns cannot store U+0000, so a NUL reaching a query fails with a
+ * database error (500). Reject it up front, anywhere in the input, naming the field.
+ */
+function findNulCharacters(value: unknown, path: string[] = []): FieldError[] {
+  if (typeof value === 'string') {
+    return value.includes('\u0000')
+      ? [{ field: path.join('.') || 'body', message: 'Must not contain NUL characters' }]
+      : [];
+  }
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([key, child]) =>
+      findNulCharacters(child, [...path, key]),
+    );
+  }
+  return [];
+}
+
+/**
  * Validates params, query and body against Zod schemas and replaces them with the parsed
  * (coerced, trimmed, normalised, unknown-keys-rejected) values, so controllers only ever
  * see clean input. All failures are collected into a single 400.
@@ -35,6 +53,11 @@ export function validate(schemas: Schemas) {
     for (const part of ['params', 'query', 'body'] as const) {
       const schema = schemas[part];
       if (!schema) continue;
+      const nulErrors = findNulCharacters(req[part]);
+      if (nulErrors.length > 0) {
+        errors.push(...nulErrors);
+        continue;
+      }
       const result = schema.safeParse(req[part] ?? {});
       if (result.success) parsed[part] = result.data;
       else errors.push(...toFieldErrors(result.error));
