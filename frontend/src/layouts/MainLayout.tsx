@@ -1,13 +1,30 @@
-import { Link, NavLink, Outlet } from 'react-router';
+import { LogOut } from 'lucide-react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { Brand } from '../components/Brand.tsx';
+import { useAuth } from '../contexts/AuthContext.tsx';
+import type { User } from '../types/api.ts';
 import { cx } from '../utils/cx.ts';
 
-const navItems = [
-  { to: '/', label: 'Discover', end: true },
-  { to: '/bookings', label: 'My bookings', end: false },
-];
+function navItemsFor(user: User | null) {
+  return [
+    { to: '/', label: 'Discover', end: true },
+    ...(user ? [{ to: '/bookings', label: 'My bookings', end: false }] : []),
+    ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Admin', end: false }] : []),
+  ];
+}
 
 export function MainLayout() {
+  const { user, checking, logout } = useAuth();
+  const navigate = useNavigate();
+  const navItems = navItemsFor(user);
+
+  // Leave first, then end the session: clearing the user while still on a protected page
+  // would let its guard redirect to /login before the navigation home completes.
+  async function handleLogout() {
+    await navigate('/');
+    logout();
+  }
+
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -44,18 +61,36 @@ export function MainLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Link
-              to="/login"
-              className="rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-muted hover:text-ink"
-            >
-              Log in
-            </Link>
-            <Link
-              to="/register"
-              className="rounded-xl bg-ink px-4 py-2 text-sm font-medium whitespace-nowrap text-paper hover:bg-ink/85"
-            >
-              Sign up
-            </Link>
+            {checking ? null : user ? (
+              <>
+                <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">
+                  {user.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-muted hover:text-ink"
+                >
+                  <LogOut className="size-4" aria-hidden="true" />
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-muted hover:text-ink"
+                >
+                  Log in
+                </Link>
+                <Link
+                  to="/register"
+                  className="rounded-xl bg-ink px-4 py-2 text-sm font-medium whitespace-nowrap text-paper hover:bg-ink/85"
+                >
+                  Sign up
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>

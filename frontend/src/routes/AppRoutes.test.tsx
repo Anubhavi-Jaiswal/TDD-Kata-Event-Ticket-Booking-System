@@ -12,7 +12,9 @@ describe('routes', () => {
     ['/bookings', 'My bookings'],
     ['/admin', 'Admin dashboard'],
   ])('%s shows the "%s" page', async (path, heading) => {
-    renderRoute(path, { as: makeAdmin() });
+    // Guarded pages need an admin session; login/register must be visited logged out.
+    const guarded = path === '/bookings' || path === '/admin';
+    renderRoute(path, guarded ? { as: makeAdmin() } : {});
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
   });
 

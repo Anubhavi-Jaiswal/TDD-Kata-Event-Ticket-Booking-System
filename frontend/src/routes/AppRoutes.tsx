@@ -8,10 +8,12 @@ import { LoginPage } from '../pages/LoginPage.tsx';
 import { MyBookingsPage } from '../pages/MyBookingsPage.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
 import { RegisterPage } from '../pages/RegisterPage.tsx';
+import { AdminRoute, GuestRoute, ProtectedRoute } from './guards.tsx';
 
 /**
  * The whole URL map in one place. Exported as data so tests can mount it in a memory
- * router at any URL. Route guards (login / admin) are added with authentication.
+ * router at any URL. Guards: ProtectedRoute (logged in), AdminRoute (ADMIN), GuestRoute
+ * (logged out). The API enforces the same rules; the guards only shape the UI.
  */
 export const routes: RouteObject[] = [
   {
@@ -19,16 +21,29 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <DiscoverPage /> },
       { path: 'events/:id', element: <EventDetailsPage /> },
-      { path: 'bookings', element: <MyBookingsPage /> },
-      { path: 'admin', element: <AdminDashboardPage /> },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          { path: 'bookings', element: <MyBookingsPage /> },
+          {
+            element: <AdminRoute />,
+            children: [{ path: 'admin', element: <AdminDashboardPage /> }],
+          },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
   {
     element: <AuthLayout />,
     children: [
-      { path: 'login', element: <LoginPage /> },
-      { path: 'register', element: <RegisterPage /> },
+      {
+        element: <GuestRoute />,
+        children: [
+          { path: 'login', element: <LoginPage /> },
+          { path: 'register', element: <RegisterPage /> },
+        ],
+      },
     ],
   },
 ];
