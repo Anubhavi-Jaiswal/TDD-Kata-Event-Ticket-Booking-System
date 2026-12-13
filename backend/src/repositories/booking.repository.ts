@@ -19,6 +19,28 @@ export const bookingRepository = {
     return tx.booking.create({ data, include: bookingWithEvent });
   },
 
+  findByIdWithEvent(tx: Prisma.TransactionClient, id: string) {
+    return tx.booking.findUnique({ where: { id }, include: { event: true } });
+  },
+
+  /**
+   * THE double-cancellation guard: flips CONFIRMED -> CANCELLED in one conditional UPDATE.
+   * Concurrent cancels queue on the row lock and re-check the status, so exactly one of
+   * them matches. Returns the cancelled booking, or null if it was no longer CONFIRMED.
+   */
+  async markCancelled(
+    tx: Prisma.TransactionClient,
+    id: string,
+    now: Date,
+  ): Promise<BookingWithEvent | null> {
+    const [booking] = await tx.booking.updateManyAndReturn({
+      where: { id, status: 'CONFIRMED' },
+      data: { status: 'CANCELLED', cancelledAt: now },
+      include: bookingWithEvent,
+    });
+    return booking ?? null;
+  },
+
   /** Newest first, with `id` as tie-breaker; served by the (userId, bookedAt DESC) index. */
   findByUser(userId: string): Promise<BookingWithEvent[]> {
     return prisma.booking.findMany({

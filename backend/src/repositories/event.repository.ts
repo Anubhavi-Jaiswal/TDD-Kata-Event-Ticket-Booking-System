@@ -39,6 +39,11 @@ export const eventRepository = {
     return event ?? null;
   },
 
+  /** Atomic increment (no read-modify-write); the CHECK constraint guards the range. */
+  restoreSeats(tx: Prisma.TransactionClient, id: string, tickets: number) {
+    return tx.event.update({ where: { id }, data: { availableSeats: { increment: tickets } } });
+  },
+
   findById(id: string, db: Prisma.TransactionClient = prisma) {
     return db.event.findUnique({ where: { id } });
   },

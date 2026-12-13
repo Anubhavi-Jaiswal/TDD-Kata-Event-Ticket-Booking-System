@@ -2,7 +2,7 @@ import { prisma } from '../config/prisma.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { bookingRepository } from '../repositories/booking.repository.js';
 import { eventRepository } from '../repositories/event.repository.js';
-import { ConflictError, NotFoundError } from '../utils/errors.js';
+import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { toBookingResponse } from '../utils/serializers.js';
 
 /** Called only when the conditional reservation matched nothing: explains precisely why. */
@@ -35,6 +35,31 @@ export const bookingService = {
         ticketPriceAtBooking: event.ticketPrice,
         totalPrice: event.ticketPrice.mul(tickets), // Decimal arithmetic, never floats
       });
+    });
+    return toBookingResponse(booking);
+  },
+
+  /**
+   * Cancel and restore seats in ONE transaction. The status flip is conditional
+   * (CONFIRMED -> CANCELLED), so if two cancels race only one succeeds, and the seat
+   * restoration that follows it in the same transaction therefore happens exactly once.
+   */
+  async cancel(userId: string, bookingId: string) {
+    const booking = await prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const existing = await bookingRepository.findByIdWithEvent(tx, bookingId);
+      if (!existing) throw new NotFoundError('Booking not found');
+      // Only the owner, whatever their role (an admin cannot cancel for someone else).
+      if (existing.userId !== userId) {
+        throw new ForbiddenError('You can only cancel your own bookings');
+      }
+      if (existing.event.eventDate <= now) throw new ConflictError('Event has already started');
+
+      const cancelled = await bookingRepository.markCancelled(tx, bookingId, now);
+      if (!cancelled) throw new ConflictError('Booking is already cancelled');
+
+      await eventRepository.restoreSeats(tx, existing.eventId, existing.tickets);
+      return cancelled;
     });
     return toBookingResponse(booking);
   },

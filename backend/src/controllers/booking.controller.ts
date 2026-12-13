@@ -17,4 +17,9 @@ export const bookingController = {
     const bookings = await bookingService.listForUser(currentUser(req).id);
     sendSuccess(res, { message: 'Bookings retrieved', data: bookings });
   },
+
+  async cancel(req: Request, res: Response) {
+    const booking = await bookingService.cancel(currentUser(req).id, req.params.id as string);
+    sendSuccess(res, { message: 'Booking cancelled', data: booking });
+  },
 };
