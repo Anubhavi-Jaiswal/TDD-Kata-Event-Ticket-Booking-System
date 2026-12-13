@@ -15,7 +15,13 @@ describe('parseEnv', () => {
       JWT_SECRET: valid.JWT_SECRET,
       JWT_EXPIRES_IN: '1h',
       CORS_ORIGIN: 'http://localhost:5173',
+      BCRYPT_SALT_ROUNDS: 12,
     });
+  });
+
+  it('rejects a bcrypt cost outside 4-15', () => {
+    expect(() => parseEnv({ ...valid, BCRYPT_SALT_ROUNDS: '3' })).toThrow(/BCRYPT_SALT_ROUNDS/);
+    expect(() => parseEnv({ ...valid, BCRYPT_SALT_ROUNDS: '16' })).toThrow(/BCRYPT_SALT_ROUNDS/);
   });
 
   it('coerces PORT from a string to a number', () => {

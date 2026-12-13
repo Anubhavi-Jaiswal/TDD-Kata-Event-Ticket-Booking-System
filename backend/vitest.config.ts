@@ -9,6 +9,7 @@ export default defineConfig({
       NODE_ENV: 'test',
       JWT_SECRET: 'test-only-secret-that-is-at-least-32-characters-long',
       JWT_EXPIRES_IN: '1h',
+      BCRYPT_SALT_ROUNDS: '4',
       DATABASE_URL: TEST_DATABASE_URL,
     },
     projects: [
