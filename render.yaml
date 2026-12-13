@@ -1,0 +1,37 @@
+# Render Blueprint for the backend API (https://render.com/docs/blueprint-spec).
+# The PostgreSQL database is created separately (Neon or Render PostgreSQL) and its
+# connection string is entered as DATABASE_URL, so either provider works.
+# Values marked `sync: false` are asked for in the Render dashboard; none are stored here.
+services:
+  - type: web
+    name: encore-api
+    runtime: node
+    rootDir: backend
+    # --include=dev: the TypeScript compiler, Prisma CLI and tsx (used by the seed) are
+    # devDependencies, and Render installs with NODE_ENV=production.
+    buildCommand: npm ci --include=dev && npm run build
+    # Applies pending migrations, then starts the compiled server. Safe to repeat:
+    # `prisma migrate deploy` only runs migrations that have not been applied yet.
+    startCommand: npm run db:deploy && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1h
+      - key: BCRYPT_SALT_ROUNDS
+        value: '12'
+      - key: CORS_ORIGIN
+        sync: false
+      - key: ADMIN_NAME
+        value: Site Admin
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
