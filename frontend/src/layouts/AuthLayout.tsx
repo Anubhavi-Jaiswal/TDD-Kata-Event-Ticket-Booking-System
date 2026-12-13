@@ -5,7 +5,9 @@ import { Brand } from '../components/Brand.tsx';
 export function AuthLayout() {
   return (
     <div className="flex min-h-dvh flex-col items-center px-4 py-10">
-      <Brand />
+      <header>
+        <Brand />
+      </header>
       <main
         id="main"
         className="mt-10 w-full max-w-md rounded-2xl border border-line bg-card p-8 shadow-lift"

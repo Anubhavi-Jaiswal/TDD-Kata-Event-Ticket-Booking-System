@@ -49,7 +49,11 @@ export function DiscoverPage() {
         onApply={applyFilters}
       />
 
-      <section id="results" aria-label="Events" className="mt-8 scroll-mt-24">
+      <section id="results" aria-labelledby="results-heading" className="mt-8 scroll-mt-24">
+        {/* Gives the h3 event cards a parent heading for screen-reader navigation. */}
+        <h2 id="results-heading" className="sr-only">
+          Events
+        </h2>
         <div className="mb-4 flex items-center justify-between gap-4">
           <p className="text-sm text-muted" aria-live="polite">
             {events.status === 'success' &&

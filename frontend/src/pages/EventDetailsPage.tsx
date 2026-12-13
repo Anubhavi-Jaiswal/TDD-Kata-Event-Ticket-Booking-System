@@ -68,19 +68,20 @@ export function EventDetailsPage() {
           <h1 className="mt-3 text-4xl leading-tight font-semibold sm:text-5xl">{event.name}</h1>
 
           <dl className="mt-6 grid gap-3 sm:grid-cols-2">
-            <div className="flex items-start gap-3 rounded-2xl border border-line bg-card p-4">
-              <CalendarDays className="mt-0.5 size-5 text-accent" aria-hidden="true" />
-              <div>
-                <dt className="text-xs font-medium tracking-wide text-muted uppercase">When</dt>
-                <dd className="mt-0.5 font-medium">{formatEventDate(event.eventDate)}</dd>
-              </div>
+            {/* dt/dd must be direct children of the div inside <dl>, so icons live in the dt. */}
+            <div className="rounded-2xl border border-line bg-card p-4">
+              <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted uppercase">
+                <CalendarDays className="size-4 text-accent" aria-hidden="true" />
+                When
+              </dt>
+              <dd className="mt-1 font-medium">{formatEventDate(event.eventDate)}</dd>
             </div>
-            <div className="flex items-start gap-3 rounded-2xl border border-line bg-card p-4">
-              <MapPin className="mt-0.5 size-5 text-accent" aria-hidden="true" />
-              <div>
-                <dt className="text-xs font-medium tracking-wide text-muted uppercase">Where</dt>
-                <dd className="mt-0.5 font-medium">{event.venue}</dd>
-              </div>
+            <div className="rounded-2xl border border-line bg-card p-4">
+              <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted uppercase">
+                <MapPin className="size-4 text-accent" aria-hidden="true" />
+                Where
+              </dt>
+              <dd className="mt-1 font-medium">{event.venue}</dd>
             </div>
           </dl>
 
