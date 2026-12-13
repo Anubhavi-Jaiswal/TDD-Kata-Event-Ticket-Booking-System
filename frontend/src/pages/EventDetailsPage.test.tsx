@@ -159,15 +159,23 @@ describe('EventDetailsPage: booking', () => {
 
     reply.resolve(created(makeBooking({ tickets: 2, totalPrice: '2999.00' })));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Booked 2 tickets for Jazz Under the Stars',
-    );
+    // The panel's own live region confirms it; no toast repeats it (on phones a toast
+    // covered the "View my bookings" link).
+    const confirmation = await panel().findByText(/Booked 2 tickets for Jazz Under the Stars/);
+    expect(confirmation.closest('[role="status"]')).toBe(panel().getByRole('status'));
+    expect(screen.queryByRole('button', { name: 'Dismiss notification' })).not.toBeInTheDocument();
     expect(panel().getByText('148 seats left')).toBeInTheDocument();
-    expect(panel().getByRole('link', { name: 'View my bookings' })).toHaveAttribute(
-      'href',
-      '/bookings',
-    );
+    expect(
+      within(panel().getByRole('status')).getByRole('link', { name: 'View my bookings' }),
+    ).toHaveAttribute('href', '/bookings');
     expect(quantity()).toHaveValue(1);
+  });
+
+  it('keeps the live region in the page before booking, so the confirmation is announced', async () => {
+    openAs();
+    await screen.findByRole('spinbutton', { name: 'Tickets' });
+
+    expect(panel().getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('shows the server’s reason when booking fails and refreshes the event', async () => {
