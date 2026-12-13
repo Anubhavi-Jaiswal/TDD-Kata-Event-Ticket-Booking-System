@@ -10,7 +10,22 @@ const envSchema = z.object({
   // 32+ chars: a short HMAC secret can be brute-forced offline from any issued token.
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('1h'),
-  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  // Comma-separated list of exact origins allowed to call the API from a browser, e.g.
+  // "https://encore.vercel.app,https://encore.example.com". No wildcards.
+  CORS_ORIGIN: z
+    .string()
+    .default('http://localhost:5173')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim().replace(/\/+$/, ''))
+        .filter(Boolean),
+    )
+    .pipe(
+      z
+        .array(z.string().regex(/^https?:\/\/[^/\s*]+$/, 'each origin must look like https://host'))
+        .min(1),
+    ),
   // Work factor: each +1 doubles hashing time. 12 is ~250ms; tests use 4 for speed.
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
 });
