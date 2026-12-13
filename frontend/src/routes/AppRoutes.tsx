@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { AuthLayout } from '../layouts/AuthLayout.tsx';
+import { Spinner } from '../components/ui/Spinner.tsx';
 import { MainLayout } from '../layouts/MainLayout.tsx';
 import { DiscoverPage } from '../pages/DiscoverPage.tsx';
 import { EventDetailsPage } from '../pages/EventDetailsPage.tsx';
@@ -19,6 +20,13 @@ const adminPage = async () => ({
   Component: (await import('../pages/AdminDashboardPage.tsx')).AdminDashboardPage,
 });
 
+/** Shown on a first visit straight to a lazy page, until its code arrives. */
+const pageLoading = (
+  <div className="grid min-h-dvh place-items-center text-accent">
+    <Spinner label="Loading page" />
+  </div>
+);
+
 /**
  * The whole URL map in one place. Exported as data so tests can mount it in a memory
  * router at any URL. Guards: ProtectedRoute (logged in), AdminRoute (ADMIN), GuestRoute
@@ -27,6 +35,7 @@ const adminPage = async () => ({
 export const routes: RouteObject[] = [
   {
     element: <MainLayout />,
+    hydrateFallbackElement: pageLoading,
     children: [
       { index: true, element: <DiscoverPage /> },
       { path: 'events/:id', element: <EventDetailsPage /> },
@@ -45,6 +54,7 @@ export const routes: RouteObject[] = [
   },
   {
     element: <AuthLayout />,
+    hydrateFallbackElement: pageLoading,
     children: [
       {
         element: <GuestRoute />,
