@@ -18,10 +18,12 @@ export function MainLayout() {
   const navigate = useNavigate();
   const navItems = navItemsFor(user);
 
-  // Leave first, then end the session: clearing the user while still on a protected page
-  // would let its guard redirect to /login before the navigation home completes.
-  async function handleLogout() {
-    await navigate('/');
+  // Leave first, then end the session: clearing the user while a protected page is still on
+  // screen lets its guard redirect to /login. Router navigations are React transitions, so
+  // awaiting navigate() is not enough in a real browser; flushSync commits the new page
+  // synchronously before the session is cleared.
+  function handleLogout() {
+    void navigate('/', { flushSync: true });
     logout();
   }
 
