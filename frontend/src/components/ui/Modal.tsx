@@ -14,13 +14,21 @@ export interface ModalProps {
   describedBy?: string;
   /** Element to focus on open; defaults to the first focusable element. */
   initialFocusRef?: RefObject<HTMLElement | null>;
+  size?: 'md' | 'lg';
 }
 
 export function Modal(props: ModalProps) {
   return props.open ? createPortal(<ModalPanel {...props} />, document.body) : null;
 }
 
-function ModalPanel({ title, onClose, children, describedBy, initialFocusRef }: ModalProps) {
+function ModalPanel({
+  title,
+  onClose,
+  children,
+  describedBy,
+  initialFocusRef,
+  size = 'md',
+}: ModalProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -83,7 +91,7 @@ function ModalPanel({ title, onClose, children, describedBy, initialFocusRef }: 
         aria-describedby={describedBy}
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="relative w-full max-w-md rounded-2xl bg-card p-6 shadow-lift"
+        className={`relative max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-2xl bg-card p-6 shadow-lift ${size === 'lg' ? 'max-w-2xl' : 'max-w-md'}`}
       >
         <h2 id={titleId} className="text-xl font-semibold">
           {title}
