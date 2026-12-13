@@ -46,3 +46,28 @@ export async function createEvent(overrides: Partial<Prisma.EventUncheckedCreate
     },
   });
 }
+
+/** Inserts a booking directly. The price snapshot is taken from the event; seats are NOT adjusted. */
+export async function createBooking({
+  userId,
+  eventId,
+  tickets = 1,
+  status = 'CONFIRMED',
+}: {
+  userId: string;
+  eventId: string;
+  tickets?: number;
+  status?: 'CONFIRMED' | 'CANCELLED';
+}) {
+  const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
+  return prisma.booking.create({
+    data: {
+      userId,
+      eventId,
+      tickets,
+      status,
+      ticketPriceAtBooking: event.ticketPrice,
+      totalPrice: event.ticketPrice.mul(tickets),
+    },
+  });
+}
