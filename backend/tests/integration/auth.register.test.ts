@@ -118,6 +118,7 @@ describe('POST /api/auth/register', () => {
     const res = await register({ ...validBody, role: 'ADMIN' });
 
     expect(res.status).toBe(400);
+    expect(res.body.errors).toContainEqual({ field: 'role', message: expect.any(String) });
     expect(await prisma.user.count()).toBe(0);
   });
 });
