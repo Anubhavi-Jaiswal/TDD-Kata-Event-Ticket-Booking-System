@@ -27,7 +27,8 @@ export function DiscoverPage() {
   const filtered = hasFilters(query);
 
   const update = (changes: Partial<EventQuery>) =>
-    setSearchParams(toSearchParams({ ...query, ...changes }));
+    // Same page, new results: keep the scroll position (paging scrolls to the results itself).
+    setSearchParams(toSearchParams({ ...query, ...changes }), { preventScrollReset: true });
   const applyFilters = (filters: EventFilters) => update({ ...filters, page: 1 });
   const { sort: _sort, page: _page, ...appliedFilters } = query;
 
@@ -110,7 +111,12 @@ export function DiscoverPage() {
                 <Button
                   variant="secondary"
                   onClick={() =>
-                    setSearchParams(toSearchParams({ ...EMPTY_FILTERS, sort: query.sort, page: 1 }))
+                    setSearchParams(
+                      toSearchParams({ ...EMPTY_FILTERS, sort: query.sort, page: 1 }),
+                      {
+                        preventScrollReset: true,
+                      },
+                    )
                   }
                 >
                   Clear filters

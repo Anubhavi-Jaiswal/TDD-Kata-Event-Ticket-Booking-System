@@ -7,6 +7,7 @@ import { EventDetailsPage } from '../pages/EventDetailsPage.tsx';
 import { MyBookingsPage } from '../pages/MyBookingsPage.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
 import { AdminRoute, GuestRoute, ProtectedRoute } from './guards.tsx';
+import { PageChanges } from './PageChanges.tsx';
 
 /*
  * Login, sign-up and the admin dashboard load on demand: they are the only pages that use
@@ -34,33 +35,37 @@ const pageLoading = (
  */
 export const routes: RouteObject[] = [
   {
-    element: <MainLayout />,
+    element: <PageChanges />,
     hydrateFallbackElement: pageLoading,
     children: [
-      { index: true, element: <DiscoverPage /> },
-      { path: 'events/:id', element: <EventDetailsPage /> },
       {
-        element: <ProtectedRoute />,
+        element: <MainLayout />,
         children: [
-          { path: 'bookings', element: <MyBookingsPage /> },
+          { index: true, element: <DiscoverPage /> },
+          { path: 'events/:id', element: <EventDetailsPage /> },
           {
-            element: <AdminRoute />,
-            children: [{ path: 'admin', lazy: adminPage }],
+            element: <ProtectedRoute />,
+            children: [
+              { path: 'bookings', element: <MyBookingsPage /> },
+              {
+                element: <AdminRoute />,
+                children: [{ path: 'admin', lazy: adminPage }],
+              },
+            ],
           },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
-    ],
-  },
-  {
-    element: <AuthLayout />,
-    hydrateFallbackElement: pageLoading,
-    children: [
       {
-        element: <GuestRoute />,
+        element: <AuthLayout />,
         children: [
-          { path: 'login', lazy: loginPage },
-          { path: 'register', lazy: registerPage },
+          {
+            element: <GuestRoute />,
+            children: [
+              { path: 'login', lazy: loginPage },
+              { path: 'register', lazy: registerPage },
+            ],
+          },
         ],
       },
     ],

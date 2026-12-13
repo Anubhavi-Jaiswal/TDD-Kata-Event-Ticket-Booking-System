@@ -1,5 +1,5 @@
 import { Ticket, TriangleAlert } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { bookingsApi } from '../api/bookings.ts';
 import { toApiError } from '../api/client.ts';
@@ -31,12 +31,21 @@ export function MyBookingsPage() {
   const toast = useToast();
   const [toCancel, setToCancel] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  // The booking just cancelled. Its Cancel button (where the dialog would return focus)
+  // is gone once it moves to "Past", so focus goes to the booking itself.
+  const [moved, setMoved] = useState<{ id: string } | null>(null);
+
+  useEffect(() => {
+    if (moved)
+      document.querySelector<HTMLElement>(`[data-booking-id="${CSS.escape(moved.id)}"]`)?.focus();
+  }, [moved]);
 
   async function confirmCancel() {
     if (!toCancel) return;
     setCancelling(true);
     try {
       replace(await bookingsApi.cancel(toCancel.id));
+      setMoved({ id: toCancel.id });
       toast.success('Booking cancelled. Your seats have been released.');
     } catch (error) {
       toast.error(toApiError(error).message);

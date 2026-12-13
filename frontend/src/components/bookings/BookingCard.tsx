@@ -36,6 +36,8 @@ export function BookingCard({
   return (
     <article
       aria-labelledby={titleId}
+      data-booking-id={booking.id}
+      tabIndex={-1}
       className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-5 sm:flex-row sm:items-center"
     >
       <div className={muted ? 'min-w-0 flex-1 opacity-75' : 'min-w-0 flex-1'}>

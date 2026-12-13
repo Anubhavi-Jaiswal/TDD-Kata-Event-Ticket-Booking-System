@@ -10,7 +10,8 @@ export function AuthLayout() {
       </header>
       <main
         id="main"
-        className="mt-10 w-full max-w-md rounded-2xl border border-line bg-card p-8 shadow-lift"
+        tabIndex={-1}
+        className="mt-10 w-full max-w-md rounded-2xl focus:outline-none border border-line bg-card p-8 shadow-lift"
       >
         <Outlet />
       </main>

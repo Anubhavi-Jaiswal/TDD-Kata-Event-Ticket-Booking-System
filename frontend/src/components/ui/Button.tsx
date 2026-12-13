@@ -1,14 +1,17 @@
-import type { ButtonHTMLAttributes, Ref } from 'react';
+import type { ButtonHTMLAttributes, MouseEvent, Ref } from 'react';
 import { cx } from '../../utils/cx.ts';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-white hover:bg-accent-hover disabled:bg-accent/50',
-  secondary: 'bg-card text-ink border border-line hover:bg-subtle disabled:text-muted',
-  ghost: 'text-ink hover:bg-subtle disabled:text-muted',
-  danger: 'bg-danger text-white hover:bg-danger/90 disabled:bg-danger/50',
+  primary:
+    'bg-accent text-white hover:bg-accent-hover disabled:bg-accent/50 aria-disabled:bg-accent/50',
+  secondary:
+    'bg-card text-ink border border-line hover:bg-subtle disabled:text-muted aria-disabled:text-muted',
+  ghost: 'text-ink hover:bg-subtle disabled:text-muted aria-disabled:text-muted',
+  danger:
+    'bg-danger text-white hover:bg-danger/90 disabled:bg-danger/50 aria-disabled:bg-danger/50',
 };
 
 const sizes: Record<Size, string> = {
@@ -20,7 +23,11 @@ const sizes: Record<Size, string> = {
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
-  /** Shows a spinner and disables the button until the action finishes. */
+  /**
+   * Shows a spinner and makes the button unavailable until the action finishes. Uses
+   * aria-disabled rather than `disabled`: browsers move focus off a button that becomes
+   * disabled, which would lose a keyboard user's place mid-action.
+   */
   loading?: boolean;
   ref?: Ref<HTMLButtonElement>;
 }
@@ -33,16 +40,26 @@ export function Button({
   type = 'button',
   className,
   children,
+  onClick,
   ...rest
 }: ButtonProps) {
+  function handleClick(event: MouseEvent<HTMLButtonElement>) {
+    // Cancelling the click also stops a form submit, including the one that Enter in a
+    // text field triggers (implicit submission clicks the form's submit button).
+    if (loading) return event.preventDefault();
+    onClick?.(event);
+  }
+
   return (
     <button
       type={type}
-      disabled={disabled || loading}
+      disabled={disabled}
+      aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
+      onClick={handleClick}
       className={cx(
         'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors',
-        'disabled:cursor-not-allowed',
+        'disabled:cursor-not-allowed aria-disabled:cursor-wait',
         variants[variant],
         sizes[size],
         className,
