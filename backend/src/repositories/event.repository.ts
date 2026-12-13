@@ -39,8 +39,22 @@ export const eventRepository = {
     return event ?? null;
   },
 
-  findById(id: string) {
-    return prisma.event.findUnique({ where: { id } });
+  findById(id: string, db: Prisma.TransactionClient = prisma) {
+    return db.event.findUnique({ where: { id } });
+  },
+
+  /**
+   * THE overbooking guard: check and reserve in ONE conditional UPDATE ... RETURNING.
+   * Concurrent requests for the same row queue on its lock; each re-checks the WHERE
+   * against the latest committed seats, so the total booked can never exceed capacity.
+   * Returns the updated event (with the current price), or null if any condition failed.
+   */
+  async reserveSeats(tx: Prisma.TransactionClient, id: string, tickets: number, now: Date) {
+    const [event] = await tx.event.updateManyAndReturn({
+      where: { id, availableSeats: { gte: tickets }, eventDate: { gt: now } },
+      data: { availableSeats: { decrement: tickets } },
+    });
+    return event ?? null;
   },
 
   /** One page of events plus the total count, read in a single transaction (consistent). */

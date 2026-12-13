@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { bookingController } from '../controllers/booking.controller.js';
 import { eventController } from '../controllers/event.controller.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { authorize } from '../middleware/authorize.js';
@@ -11,6 +12,7 @@ import {
   searchEventsQuerySchema,
   updateEventSchema,
 } from '../validators/event.validators.js';
+import { bookTicketsSchema } from '../validators/booking.validators.js';
 
 export const eventRouter = Router();
 
@@ -40,4 +42,12 @@ eventRouter.post(
   ...adminOnly,
   validate({ params: eventIdParamSchema, body: addSeatsSchema }),
   eventController.addSeats,
+);
+
+// Any authenticated user (USER or ADMIN) may book (blueprint D-11).
+eventRouter.post(
+  '/:id/book',
+  authenticate,
+  validate({ params: eventIdParamSchema, body: bookTicketsSchema }),
+  bookingController.book,
 );
