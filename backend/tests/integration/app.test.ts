@@ -41,6 +41,30 @@ describe('App shell', () => {
     });
   });
 
+  it('rejects a body over the 100kb limit with 413, not 500', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ email: 'a@b.co', password: 'x'.repeat(200_000) }));
+
+    expect(res.status).toBe(413);
+    expect(res.body).toEqual({
+      success: false,
+      message: 'Request body is too large',
+      errors: [],
+    });
+  });
+
+  it('passes through other client errors from the body parser (unsupported charset -> 415)', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json; charset=utf-7')
+      .send('{"email":"a@b.co","password":"x"}');
+
+    expect(res.status).toBe(415);
+    expect(res.body.success).toBe(false);
+  });
+
   it('sets security headers and hides the X-Powered-By header', async () => {
     const res = await request(app).get('/api/health');
 
