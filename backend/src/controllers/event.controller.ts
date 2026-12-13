@@ -22,6 +22,11 @@ export const eventController = {
     sendSuccess(res, { message: 'Event updated', data: event });
   },
 
+  async delete(req: Request, res: Response) {
+    const result = await eventService.delete(req.params.id as string);
+    sendSuccess(res, { message: 'Event deleted', data: result });
+  },
+
   async getById(req: Request, res: Response) {
     const event = await eventService.getById(req.params.id as string);
     sendSuccess(res, { message: 'Event retrieved', data: event });

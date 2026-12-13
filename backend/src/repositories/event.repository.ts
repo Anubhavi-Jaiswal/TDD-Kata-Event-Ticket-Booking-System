@@ -18,6 +18,10 @@ export const eventRepository = {
     return prisma.event.update({ where: { id }, data });
   },
 
+  delete(id: string) {
+    return prisma.event.delete({ where: { id } });
+  },
+
   findById(id: string) {
     return prisma.event.findUnique({ where: { id } });
   },

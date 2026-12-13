@@ -2,7 +2,11 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { eventRepository } from '../repositories/event.repository.js';
 import { ConflictError, NotFoundError } from '../utils/errors.js';
 import { buildPaginationMeta, toSkipTake } from '../utils/pagination.js';
-import { isRecordNotFound, isUniqueViolation } from '../utils/prismaErrors.js';
+import {
+  isForeignKeyViolation,
+  isRecordNotFound,
+  isUniqueViolation,
+} from '../utils/prismaErrors.js';
 import { toEventResponse } from '../utils/serializers.js';
 import type {
   CreateEventInput,
@@ -12,7 +16,8 @@ import type {
 
 /**
  * Runs a write and translates database outcomes into API errors. The database decides
- * (race-safe): the unique index on eventCode -> 409, a missing row -> 404.
+ * (race-safe): the unique index on eventCode -> 409, a missing row -> 404, and the
+ * RESTRICT foreign key from bookings -> 409 (only a delete can trip it).
  */
 async function translateWriteErrors<T>(operation: () => Promise<T>): Promise<T> {
   try {
@@ -20,6 +25,9 @@ async function translateWriteErrors<T>(operation: () => Promise<T>): Promise<T> 
   } catch (error) {
     if (isUniqueViolation(error)) throw new ConflictError('Event code already exists');
     if (isRecordNotFound(error)) throw new NotFoundError('Event not found');
+    if (isForeignKeyViolation(error)) {
+      throw new ConflictError('Cannot delete an event that has bookings');
+    }
     throw error;
   }
 }
@@ -71,6 +79,15 @@ export const eventService = {
   async update(id: string, input: UpdateEventInput) {
     const event = await translateWriteErrors(() => eventRepository.update(id, input));
     return toEventResponse(event);
+  },
+
+  /**
+   * No "count bookings, then delete": a booking could be created in between. The delete
+   * is simply attempted and the RESTRICT foreign key refuses it atomically (blueprint D-6).
+   */
+  async delete(id: string) {
+    await translateWriteErrors(() => eventRepository.delete(id));
+    return { id };
   },
 
   async getById(id: string) {

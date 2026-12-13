@@ -28,3 +28,9 @@ eventRouter.put(
   validate({ params: eventIdParamSchema, body: updateEventSchema }),
   eventController.update,
 );
+eventRouter.delete(
+  '/:id',
+  ...adminOnly,
+  validate({ params: eventIdParamSchema }),
+  eventController.delete,
+);
