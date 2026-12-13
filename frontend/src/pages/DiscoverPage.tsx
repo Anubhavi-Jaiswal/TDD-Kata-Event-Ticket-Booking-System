@@ -60,7 +60,7 @@ export function DiscoverPage() {
               `${events.page.meta.totalItems} ${events.page.meta.totalItems === 1 ? 'event' : 'events'}`}
           </p>
           <div className="flex items-center gap-2">
-            <label htmlFor="sort" className="text-sm text-muted">
+            <label htmlFor="sort" className="text-sm whitespace-nowrap text-muted">
               Sort by
             </label>
             <select
