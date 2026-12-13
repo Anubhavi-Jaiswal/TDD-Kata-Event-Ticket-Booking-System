@@ -64,4 +64,25 @@ export const createEventSchema = z.strictObject({
   totalSeats: seatCount('Total seats'),
 });
 
+export const eventIdParamSchema = z.strictObject({
+  id: z.uuid({ error: 'Must be a valid event id' }),
+});
+
+/** Query strings arrive as text, so numbers are coerced, then range-checked. */
+const positiveInt = (label: string) =>
+  z.coerce
+    .number({ error: `${label} must be a whole number` })
+    .int(`${label} must be a whole number`)
+    .min(1, `${label} must be at least 1`);
+
+export const EVENT_SORT_FIELDS = ['eventDate', 'ticketPrice', 'name', 'createdAt'] as const;
+
+export const listEventsQuerySchema = z.strictObject({
+  page: positiveInt('Page').default(1),
+  limit: positiveInt('Limit').max(50, 'Limit must be at most 50').default(10),
+  sortBy: z.enum(EVENT_SORT_FIELDS, { error: 'Unsupported sort field' }).default('eventDate'),
+  sortOrder: z.enum(['asc', 'desc'], { error: 'Sort order must be asc or desc' }).default('asc'),
+});
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;

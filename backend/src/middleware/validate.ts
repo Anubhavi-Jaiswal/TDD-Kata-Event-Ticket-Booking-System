@@ -3,6 +3,8 @@ import type { ZodError, ZodType } from 'zod';
 import { ValidationError, type FieldError } from '../utils/errors.js';
 
 interface Schemas {
+  params?: ZodType;
+  query?: ZodType;
   body?: ZodType;
 }
 
@@ -21,16 +23,30 @@ function toFieldErrors(error: ZodError): FieldError[] {
 }
 
 /**
- * Validates the request against Zod schemas and replaces req.body with the parsed
- * (trimmed, normalised, unknown-keys-rejected) value, so controllers only ever see
- * clean input. Failures become a 400 with one entry per invalid field.
+ * Validates params, query and body against Zod schemas and replaces them with the parsed
+ * (coerced, trimmed, normalised, unknown-keys-rejected) values, so controllers only ever
+ * see clean input. All failures are collected into a single 400.
  */
 export function validate(schemas: Schemas) {
   return (req: Request, _res: Response, next: NextFunction) => {
-    if (schemas.body) {
-      const result = schemas.body.safeParse(req.body ?? {});
-      if (!result.success) throw new ValidationError(toFieldErrors(result.error));
-      req.body = result.data;
+    const errors: FieldError[] = [];
+    const parsed: Partial<Record<keyof Schemas, unknown>> = {};
+
+    for (const part of ['params', 'query', 'body'] as const) {
+      const schema = schemas[part];
+      if (!schema) continue;
+      const result = schema.safeParse(req[part] ?? {});
+      if (result.success) parsed[part] = result.data;
+      else errors.push(...toFieldErrors(result.error));
+    }
+
+    if (errors.length > 0) throw new ValidationError(errors);
+
+    if ('params' in parsed) req.params = parsed.params as Request['params'];
+    if ('body' in parsed) req.body = parsed.body;
+    // Express 5 exposes req.query as a getter, so it must be redefined, not assigned.
+    if ('query' in parsed) {
+      Object.defineProperty(req, 'query', { value: parsed.query, writable: true });
     }
     next();
   };
