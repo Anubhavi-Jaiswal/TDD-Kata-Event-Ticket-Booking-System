@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { makeAdmin } from '../test/fixtures.ts';
+import { makeAdmin, makeEvent, makeUser, pageMeta } from '../test/fixtures.ts';
+import { ok } from '../test/mockApi.ts';
 import { renderRoute } from '../test/renderRoute.tsx';
 
 // /events/:id is covered by EventDetailsPage.test.tsx (it needs the event from the API).
@@ -80,5 +81,46 @@ describe('pages loaded on demand', () => {
     expect(screen.getByRole('status', { name: 'Loading page' })).toBeInTheDocument();
     expect(await screen.findByLabelText('Email')).toBeInTheDocument();
     expect(screen.queryByRole('status', { name: 'Loading page' })).not.toBeInTheDocument();
+  });
+});
+
+describe('page changes (focus and scroll)', () => {
+  const event = makeEvent({ id: 'e1', name: 'Jazz Night' });
+
+  it('moves focus to the main content and scrolls to the top on a new page', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const { api } = renderRoute('/');
+    api.on('GET /events', ok([event], pageMeta()));
+    api.on('GET /events/:id', ok(event));
+    await screen.findByRole('article', { name: 'Jazz Night' });
+    scrollTo.mockClear();
+
+    await userEvent.click(screen.getByRole('link', { name: /Jazz Night/ }));
+
+    await screen.findByRole('heading', { level: 1, name: 'Jazz Night' });
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
+  it('leaves focus alone on the first page load', async () => {
+    const { api } = renderRoute('/');
+    api.on('GET /events', ok([event], pageMeta()));
+
+    await screen.findByRole('article', { name: 'Jazz Night' });
+
+    expect(document.body).toHaveFocus();
+  });
+
+  it('moves focus into the main layout after logging in from the auth layout', async () => {
+    const { api } = renderRoute('/login');
+    api.on('POST /auth/login', ok({ user: makeUser(), token: 't' }));
+    api.on('GET /events', ok([event], pageMeta()));
+    await userEvent.type(await screen.findByLabelText('Email'), 'alice@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'secret123');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
+
+    await screen.findByRole('heading', { level: 1, name: 'Discover events' });
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
   });
 });

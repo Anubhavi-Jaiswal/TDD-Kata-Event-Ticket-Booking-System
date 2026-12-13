@@ -152,7 +152,10 @@ describe('EventDetailsPage: booking', () => {
     await userEvent.click(panel().getByRole('button', { name: 'Add a ticket' }));
     await userEvent.click(panel().getByRole('button', { name: 'Book 2 tickets' }));
 
-    expect(panel().getByRole('button', { name: /book 2 tickets/i })).toBeDisabled();
+    expect(panel().getByRole('button', { name: /book 2 tickets/i })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(api.calls('POST /events/:id/book')[0]).toMatchObject({
       path: '/events/jazz-id/book',
       body: { tickets: 2 },

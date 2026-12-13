@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { daysFromNow, makeBooking, makeUser } from '../test/fixtures.ts';
 import { deferred, fail, ok } from '../test/mockApi.ts';
@@ -125,7 +125,10 @@ describe('MyBookingsPage: cancelling', () => {
     const dialog = await startCancel();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Yes, cancel booking' }));
 
-    expect(within(dialog).getByRole('button', { name: /yes, cancel booking/i })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: /yes, cancel booking/i })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(api.calls('POST /bookings/:id/cancel')[0]!.path).toBe('/bookings/b-jazz/cancel');
 
     reply.resolve(ok({ ...jazz, status: 'CANCELLED', cancelledAt: new Date().toISOString() }));
@@ -137,6 +140,8 @@ describe('MyBookingsPage: cancelling', () => {
     ).toBeInTheDocument();
     expect(within(item('Jazz Under the Stars')).getByText('Cancelled')).toBeInTheDocument();
     expect(screen.getByText('No upcoming bookings.')).toBeInTheDocument();
+    // Its Cancel button is gone, so focus goes to the booking in its new place.
+    await waitFor(() => expect(item('Jazz Under the Stars')).toHaveFocus());
   });
 
   it('shows the server’s reason when cancelling fails and reloads the list', async () => {

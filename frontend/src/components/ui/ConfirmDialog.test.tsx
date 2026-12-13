@@ -41,7 +41,10 @@ describe('ConfirmDialog', () => {
     const onCancel = vi.fn();
     render(<ConfirmDialog {...base} busy onConfirm={vi.fn()} onCancel={onCancel} />);
 
-    expect(screen.getByRole('button', { name: /yes, cancel booking/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /yes, cancel booking/i })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(screen.getByRole('button', { name: 'Keep booking' })).toBeDisabled();
     await userEvent.keyboard('{Escape}');
     expect(onCancel).not.toHaveBeenCalled();

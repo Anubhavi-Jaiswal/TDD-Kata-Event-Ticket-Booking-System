@@ -55,7 +55,7 @@ describe('LoginPage', () => {
     await fillAndSubmit('alice@example.com', 'secret123');
 
     const button = screen.getByRole('button', { name: /log in/i });
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(api.calls('POST /auth/login')[0]!.body).toEqual({
       email: 'alice@example.com',
       password: 'secret123',
