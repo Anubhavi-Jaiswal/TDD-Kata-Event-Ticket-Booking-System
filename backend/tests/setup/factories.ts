@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import { prisma } from '../../src/config/prisma.js';
+import type { Prisma } from '../../src/generated/prisma/client.js';
 
 export const DEFAULT_PASSWORD = 'secret123';
 
@@ -17,6 +18,31 @@ export async function createUser(
       email: `user${counter}@example.com`,
       passwordHash: await bcrypt.hash(password, 4),
       ...rest,
+    },
+  });
+}
+
+/** A Date `days` from now (negative = in the past). */
+export function daysFromNow(days: number): Date {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+}
+
+/** Inserts an event straight into the database. Defaults to an upcoming event. */
+export async function createEvent(overrides: Partial<Prisma.EventUncheckedCreateInput> = {}) {
+  counter += 1;
+  const totalSeats = overrides.totalSeats ?? 100;
+  return prisma.event.create({
+    data: {
+      eventCode: `EVT-${counter}`,
+      name: `Event ${counter}`,
+      venue: 'Main Hall',
+      category: 'MUSIC',
+      description: 'A test event',
+      eventDate: daysFromNow(30),
+      ticketPrice: '25.00',
+      totalSeats,
+      availableSeats: totalSeats,
+      ...overrides,
     },
   });
 }
