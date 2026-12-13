@@ -58,7 +58,7 @@ describe('App shell', () => {
   it('passes through other client errors from the body parser (unsupported charset -> 415)', async () => {
     const res = await request(app)
       .post('/api/auth/login')
-      .set('Content-Type', 'application/json; charset=utf-7')
+      .set('Content-Type', 'application/json; charset=latin1')
       .send('{"email":"a@b.co","password":"x"}');
 
     expect(res.status).toBe(415);
