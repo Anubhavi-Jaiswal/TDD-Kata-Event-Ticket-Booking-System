@@ -111,7 +111,8 @@ export function AdminDashboardPage() {
 
       {state.status === 'success' && state.page.items.length > 0 && (
         <>
-          <div className="overflow-x-auto rounded-2xl border border-line bg-card">
+          {/* relative: contains the absolutely positioned sr-only labels, which otherwise widen the page. */}
+          <div className="relative overflow-x-auto rounded-2xl border border-line bg-card">
             <table className="w-full min-w-[46rem] text-left text-sm">
               <caption className="sr-only">Upcoming events</caption>
               <thead className="border-b border-line bg-subtle text-xs tracking-wide text-muted uppercase">
