@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { TEST_DATABASE_URL } from './tests/setup/testDatabase.js';
 
 export default defineConfig({
   test: {
@@ -8,8 +9,7 @@ export default defineConfig({
       NODE_ENV: 'test',
       JWT_SECRET: 'test-only-secret-that-is-at-least-32-characters-long',
       JWT_EXPIRES_IN: '1h',
-      DATABASE_URL:
-        'postgresql://ticketing:ticketing@localhost:5433/ticketing_test?connection_limit=20',
+      DATABASE_URL: TEST_DATABASE_URL,
     },
     projects: [
       {
@@ -24,6 +24,7 @@ export default defineConfig({
         test: {
           name: 'integration',
           include: ['tests/integration/**/*.test.ts'],
+          globalSetup: ['tests/setup/globalSetup.ts'],
           // Integration files share one database, so run them one file at a time.
           fileParallelism: false,
         },
