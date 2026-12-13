@@ -1,0 +1,71 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderRoute } from '../test/renderRoute.tsx';
+
+describe('routes', () => {
+  it.each([
+    ['/', 'Discover events'],
+    ['/events/2b1f0c56-9a0e-4c4b-8a53-1d3f5e7a9b10', 'Event details'],
+    ['/login', 'Welcome back'],
+    ['/register', 'Create your account'],
+    ['/bookings', 'My bookings'],
+    ['/admin', 'Admin dashboard'],
+  ])('%s shows the "%s" page', async (path, heading) => {
+    renderRoute(path);
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+  });
+
+  it('shows a not-found page with a way home for unknown URLs', async () => {
+    const { router } = renderRoute('/no/such/page');
+
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Browse events' }));
+    expect(router.state.location.pathname).toBe('/');
+  });
+});
+
+describe('main layout', () => {
+  it('has a brand link home, primary navigation and a main landmark', async () => {
+    renderRoute('/bookings');
+
+    const banner = await screen.findByRole('banner');
+    expect(within(banner).getByRole('link', { name: /encore/i })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toBeInTheDocument();
+  });
+
+  it('marks the current page in the navigation', async () => {
+    renderRoute('/');
+
+    const nav = await screen.findByRole('navigation', { name: 'Primary' });
+    expect(within(nav).getByRole('link', { name: 'Discover' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('offers a skip link to the main content for keyboard users', async () => {
+    renderRoute('/');
+
+    await userEvent.tab();
+
+    const skip = screen.getByRole('link', { name: 'Skip to content' });
+    expect(skip).toHaveFocus();
+    expect(skip).toHaveAttribute('href', '#main');
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
+  });
+
+  it('auth pages use the focused auth layout, without the main navigation', async () => {
+    renderRoute('/login');
+
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back' });
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /encore/i })).toHaveAttribute('href', '/');
+  });
+
+  it('sets the document title per page', async () => {
+    renderRoute('/bookings');
+    await screen.findByRole('heading', { level: 1, name: 'My bookings' });
+    expect(document.title).toBe('My bookings · Encore');
+  });
+});
