@@ -77,6 +77,10 @@ export const updateEventSchema = createEventSchema
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'Provide at least one field to update');
 
+export const addSeatsSchema = z.strictObject({
+  seats: seatCount('Seats'),
+});
+
 export const eventIdParamSchema = z.strictObject({
   id: z.uuid({ error: 'Must be a valid event id' }),
 });
@@ -138,5 +142,6 @@ export const searchEventsQuerySchema = listEventsQuerySchema
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;

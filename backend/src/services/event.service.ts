@@ -8,10 +8,11 @@ import {
   isUniqueViolation,
 } from '../utils/prismaErrors.js';
 import { toEventResponse } from '../utils/serializers.js';
-import type {
-  CreateEventInput,
-  SearchEventsQuery,
-  UpdateEventInput,
+import {
+  MAX_SEATS,
+  type CreateEventInput,
+  type SearchEventsQuery,
+  type UpdateEventInput,
 } from '../validators/event.validators.js';
 
 /**
@@ -88,6 +89,15 @@ export const eventService = {
   async delete(id: string) {
     await translateWriteErrors(() => eventRepository.delete(id));
     return { id };
+  },
+
+  async addSeats(id: string, seats: number) {
+    const event = await eventRepository.addSeats(id, seats);
+    if (event) return toEventResponse(event);
+
+    // The conditional update matched nothing: say precisely why.
+    if (!(await eventRepository.findById(id))) throw new NotFoundError('Event not found');
+    throw new ConflictError(`Total seats cannot exceed ${MAX_SEATS}`);
   },
 
   async getById(id: string) {

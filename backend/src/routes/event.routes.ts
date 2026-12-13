@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/authenticate.js';
 import { authorize } from '../middleware/authorize.js';
 import { validate } from '../middleware/validate.js';
 import {
+  addSeatsSchema,
   createEventSchema,
   eventIdParamSchema,
   listEventsQuerySchema,
@@ -33,4 +34,10 @@ eventRouter.delete(
   ...adminOnly,
   validate({ params: eventIdParamSchema }),
   eventController.delete,
+);
+eventRouter.post(
+  '/:id/add-seats',
+  ...adminOnly,
+  validate({ params: eventIdParamSchema, body: addSeatsSchema }),
+  eventController.addSeats,
 );

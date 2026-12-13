@@ -1,6 +1,10 @@
 import { prisma } from '../config/prisma.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import type { CreateEventInput, UpdateEventInput } from '../validators/event.validators.js';
+import {
+  MAX_SEATS,
+  type CreateEventInput,
+  type UpdateEventInput,
+} from '../validators/event.validators.js';
 
 export interface FindEventsOptions {
   where: Prisma.EventWhereInput;
@@ -20,6 +24,19 @@ export const eventRepository = {
 
   delete(id: string) {
     return prisma.event.delete({ where: { id } });
+  },
+
+  /**
+   * ONE conditional UPDATE: the database increments both counters itself (no read-modify-
+   * write, so concurrent additions can't overwrite each other) and only if the new total
+   * stays within MAX_SEATS. Returns the updated event, or null if nothing matched.
+   */
+  async addSeats(id: string, seats: number) {
+    const [event] = await prisma.event.updateManyAndReturn({
+      where: { id, totalSeats: { lte: MAX_SEATS - seats } },
+      data: { totalSeats: { increment: seats }, availableSeats: { increment: seats } },
+    });
+    return event ?? null;
   },
 
   findById(id: string) {

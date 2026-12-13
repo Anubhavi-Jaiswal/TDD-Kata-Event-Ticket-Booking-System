@@ -27,6 +27,11 @@ export const eventController = {
     sendSuccess(res, { message: 'Event deleted', data: result });
   },
 
+  async addSeats(req: Request, res: Response) {
+    const event = await eventService.addSeats(req.params.id as string, req.body.seats);
+    sendSuccess(res, { message: 'Seats added', data: event });
+  },
+
   async getById(req: Request, res: Response) {
     const event = await eventService.getById(req.params.id as string);
     sendSuccess(res, { message: 'Event retrieved', data: event });
