@@ -19,4 +19,12 @@ export const userRepository = {
   create(data: { name: string; email: string; passwordHash: string }): Promise<PublicUser> {
     return prisma.user.create({ data, select: publicUserSelect });
   },
+
+  /** The one query that loads the hash: used only to verify a login. */
+  findByEmailWithPasswordHash(email: string) {
+    return prisma.user.findUnique({
+      where: { email },
+      select: { ...publicUserSelect, passwordHash: true },
+    });
+  },
 };

@@ -26,4 +26,12 @@ export const registerSchema = z.strictObject({
   password,
 });
 
+// Login deliberately does NOT re-apply the password policy: it only checks the
+// password is present, and never hints at what a valid password looks like.
+export const loginSchema = z.strictObject({
+  email,
+  password: z.string({ error: 'Password is required' }).min(1, 'Password is required'),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
