@@ -239,7 +239,9 @@ describe('DiscoverPage: pagination', () => {
     await userEvent.click(within(pager).getByRole('button', { name: 'Next page' }));
 
     expect(await screen.findByRole('article', { name: 'Data Summit' })).toBeInTheDocument();
-    expect(within(pager).getByText('Page 2 of 3')).toBeInTheDocument();
+    // The pager is re-rendered after loading, so look it up again.
+    const newPager = screen.getByRole('navigation', { name: 'Pagination' });
+    expect(within(newPager).getByText('Page 2 of 3')).toBeInTheDocument();
     expect(new URLSearchParams(router.state.location.search).get('page')).toBe('2');
   });
 

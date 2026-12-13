@@ -1,0 +1,128 @@
+import { Search } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { CATEGORIES } from '../../types/api.ts';
+import { CATEGORY_LABELS } from '../../utils/categories.ts';
+import { cx } from '../../utils/cx.ts';
+import {
+  EMPTY_FILTERS,
+  validateFilters,
+  type EventFilters as Filters,
+} from '../../utils/eventQuery.ts';
+import { Button } from '../ui/Button.tsx';
+import { fieldClasses, TextField } from '../ui/TextField.tsx';
+
+/**
+ * The search form. It keeps its own draft until submitted; the parent remounts it (via
+ * `key`) when the applied filters change from outside, e.g. "Clear filters".
+ */
+export function EventFiltersForm({
+  initial,
+  onApply,
+}: {
+  initial: Filters;
+  onApply: (filters: Filters) => void;
+}) {
+  const [draft, setDraft] = useState(initial);
+  const [errors, setErrors] = useState<Partial<Record<keyof Filters, string>>>({});
+  const set = (key: keyof Filters) => (e: { target: { value: string } }) =>
+    setDraft((d) => ({ ...d, [key]: e.target.value }));
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const found = validateFilters(draft);
+    setErrors(found);
+    if (Object.keys(found).length === 0)
+      onApply({ ...draft, name: draft.name.trim(), venue: draft.venue.trim() });
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      role="search"
+      className="rounded-2xl border border-line bg-card p-4 sm:p-5"
+    >
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <TextField
+          label="Search events"
+          placeholder="Name, e.g. jazz"
+          value={draft.name}
+          onChange={set('name')}
+          maxLength={100}
+          className="sm:col-span-2"
+        />
+        <TextField
+          label="Venue"
+          placeholder="Any venue"
+          value={draft.venue}
+          onChange={set('venue')}
+          maxLength={100}
+        />
+        <div>
+          <label htmlFor="filter-category" className="mb-1.5 block text-sm font-medium">
+            Category
+          </label>
+          <select
+            id="filter-category"
+            value={draft.category}
+            onChange={set('category')}
+            className={cx(fieldClasses, 'border-line')}
+          >
+            <option value="">All categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <TextField
+          label="From"
+          type="date"
+          value={draft.from}
+          onChange={set('from')}
+          error={errors.from}
+        />
+        <TextField label="To" type="date" value={draft.to} onChange={set('to')} error={errors.to} />
+        <TextField
+          label="Min price"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step="0.01"
+          placeholder="₹ 0"
+          value={draft.minPrice}
+          onChange={set('minPrice')}
+          error={errors.minPrice}
+        />
+        <TextField
+          label="Max price"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step="0.01"
+          placeholder="Any"
+          value={draft.maxPrice}
+          onChange={set('maxPrice')}
+          error={errors.maxPrice}
+        />
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setDraft(EMPTY_FILTERS);
+            setErrors({});
+            onApply(EMPTY_FILTERS);
+          }}
+        >
+          Reset
+        </Button>
+        <Button type="submit">
+          <Search className="size-4" aria-hidden="true" />
+          Search
+        </Button>
+      </div>
+    </form>
+  );
+}

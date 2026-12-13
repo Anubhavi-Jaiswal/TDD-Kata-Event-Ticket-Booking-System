@@ -51,3 +51,10 @@ export function toDateTimeLocalValue(iso: string): string {
 export function fromDateTimeLocalValue(value: string): string {
   return new Date(value).toISOString();
 }
+
+const shortTimeFormatter = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' });
+
+/** "7:30 pm" in the viewer's zone. */
+export function formatTime(iso: string): string {
+  return shortTimeFormatter.format(new Date(iso));
+}
