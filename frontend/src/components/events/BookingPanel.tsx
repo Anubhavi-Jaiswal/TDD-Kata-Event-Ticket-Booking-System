@@ -37,7 +37,8 @@ export function BookingPanel({
   const location = useLocation();
   const [quantity, setQuantity] = useState(1);
   const [booking, setBooking] = useState(false);
-  const [justBooked, setJustBooked] = useState(false);
+  // What was just booked, shown (and announced) in the panel's live region.
+  const [confirmation, setConfirmation] = useState<string | null>(null);
 
   const started = hasStarted(event.eventDate);
   const soldOut = event.availableSeats <= 0;
@@ -49,12 +50,13 @@ export function BookingPanel({
     setBooking(true);
     try {
       await eventsApi.book(event.id, tickets);
-      toast.success(`Booked ${tickets} ${tickets === 1 ? 'ticket' : 'tickets'} for ${event.name}`);
       onBooked({ ...event, availableSeats: event.availableSeats - tickets });
-      setJustBooked(true);
+      setConfirmation(
+        `Booked ${tickets} ${tickets === 1 ? 'ticket' : 'tickets'} for ${event.name}.`,
+      );
     } catch (error) {
       toast.error(toApiError(error).message);
-      setJustBooked(false);
+      setConfirmation(null);
       onRefused();
     } finally {
       setQuantity(1);
@@ -117,17 +119,20 @@ export function BookingPanel({
           </>
         )}
 
-        {justBooked && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl bg-success-soft p-3 text-sm text-success">
-            <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <p>
-              You're going!{' '}
-              <Link to="/bookings" className="font-medium underline">
-                View my bookings
-              </Link>
-            </p>
-          </div>
-        )}
+        {/* Always rendered: a live region must exist before its content changes. */}
+        <div role="status">
+          {confirmation && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl bg-success-soft p-3 text-sm text-success">
+              <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <p>
+                {confirmation}{' '}
+                <Link to="/bookings" className="font-medium underline">
+                  View my bookings
+                </Link>
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );
