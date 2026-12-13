@@ -33,6 +33,8 @@ export default async function globalSetup() {
     });
   } catch (error) {
     const stderr = (error as { stderr?: Buffer }).stderr?.toString().trim();
-    throw new Error(`prisma migrate deploy failed against the test database:\n${stderr}`);
+    throw new Error(`prisma migrate deploy failed against the test database:\n${stderr}`, {
+      cause: error,
+    });
   }
 }

@@ -1,0 +1,90 @@
+// Data model for the Event Ticket Booking System.
+// Design rationale: docs/BLUEPRINT.md §5. CHECK constraints live in the migration SQL
+// because Prisma's schema language cannot express them.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum EventCategory {
+  MUSIC
+  SPORTS
+  CONFERENCE
+  THEATRE
+  COMEDY
+  WORKSHOP
+  FESTIVAL
+  OTHER
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String    @db.VarChar(100)
+  email        String    @unique @db.VarChar(255)
+  passwordHash String
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  bookings     Booking[]
+
+  @@map("users")
+}
+
+model Event {
+  id             String        @id @default(uuid()) @db.Uuid
+  eventCode      String        @unique @db.VarChar(20)
+  name           String        @db.VarChar(150)
+  venue          String        @db.VarChar(150)
+  category       EventCategory
+  description    String        @db.Text
+  eventDate      DateTime      @db.Timestamptz(3)
+  ticketPrice    Decimal       @db.Decimal(10, 2)
+  totalSeats     Int
+  availableSeats Int
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  bookings       Booking[]
+
+  @@index([eventDate])
+  @@index([category, eventDate])
+  @@index([ticketPrice])
+  @@map("events")
+}
+
+model Booking {
+  id                   String        @id @default(uuid()) @db.Uuid
+  userId               String        @db.Uuid
+  eventId              String        @db.Uuid
+  tickets              Int
+  ticketPriceAtBooking Decimal       @db.Decimal(10, 2)
+  totalPrice           Decimal       @db.Decimal(12, 2)
+  status               BookingStatus @default(CONFIRMED)
+  bookedAt             DateTime      @default(now()) @db.Timestamptz(3)
+  cancelledAt          DateTime?     @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
+
+  // Restrict: a user or event with booking history cannot be deleted (blueprint D-6).
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId, bookedAt(sort: Desc)])
+  @@index([eventId, status])
+  @@map("bookings")
+}

@@ -29,3 +29,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Prisma generated client (run `npm run db:generate`)
+backend/src/generated/
