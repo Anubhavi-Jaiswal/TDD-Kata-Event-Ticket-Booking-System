@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { makeAdmin } from '../test/fixtures.ts';
 import { renderRoute } from '../test/renderRoute.tsx';
 
 describe('routes', () => {
@@ -11,7 +12,7 @@ describe('routes', () => {
     ['/bookings', 'My bookings'],
     ['/admin', 'Admin dashboard'],
   ])('%s shows the "%s" page', async (path, heading) => {
-    renderRoute(path);
+    renderRoute(path, { as: makeAdmin() });
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
   });
 
@@ -26,7 +27,7 @@ describe('routes', () => {
 
 describe('main layout', () => {
   it('has a brand link home, primary navigation and a main landmark', async () => {
-    renderRoute('/bookings');
+    renderRoute('/bookings', { as: makeAdmin() });
 
     const banner = await screen.findByRole('banner');
     expect(within(banner).getByRole('link', { name: /encore/i })).toHaveAttribute('href', '/');
@@ -64,7 +65,7 @@ describe('main layout', () => {
   });
 
   it('sets the document title per page', async () => {
-    renderRoute('/bookings');
+    renderRoute('/bookings', { as: makeAdmin() });
     await screen.findByRole('heading', { level: 1, name: 'My bookings' });
     expect(document.title).toBe('My bookings · Encore');
   });
