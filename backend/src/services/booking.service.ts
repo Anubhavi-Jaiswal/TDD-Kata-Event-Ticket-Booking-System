@@ -38,4 +38,9 @@ export const bookingService = {
     });
     return toBookingResponse(booking);
   },
+
+  async listForUser(userId: string) {
+    const bookings = await bookingRepository.findByUser(userId);
+    return bookings.map(toBookingResponse);
+  },
 };

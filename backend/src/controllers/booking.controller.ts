@@ -12,4 +12,9 @@ export const bookingController = {
     );
     sendSuccess(res, { status: 201, message: 'Booking confirmed', data: booking });
   },
+
+  async listMine(req: Request, res: Response) {
+    const bookings = await bookingService.listForUser(currentUser(req).id);
+    sendSuccess(res, { message: 'Bookings retrieved', data: bookings });
+  },
 };
