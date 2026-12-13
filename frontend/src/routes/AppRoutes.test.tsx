@@ -72,3 +72,13 @@ describe('main layout', () => {
     await waitFor(() => expect(document.title).toBe('My bookings · Encore'));
   });
 });
+
+describe('pages loaded on demand', () => {
+  it('shows a loading indicator while the page’s code downloads on a first visit', async () => {
+    renderRoute('/login');
+
+    expect(screen.getByRole('status', { name: 'Loading page' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Email')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Loading page' })).not.toBeInTheDocument();
+  });
+});

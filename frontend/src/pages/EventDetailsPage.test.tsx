@@ -70,7 +70,8 @@ describe('EventDetailsPage: details', () => {
 
     await userEvent.click(panel().getByRole('link', { name: 'Log in to book' }));
 
-    expect(router.state.location.pathname).toBe('/login');
+    // The login page loads on demand, so the navigation completes asynchronously.
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
     expect(router.state.location.state).toEqual({ from: '/events/jazz-id' });
   });
 });
