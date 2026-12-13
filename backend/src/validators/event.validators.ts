@@ -1,5 +1,8 @@
 import { z } from 'zod';
+import { Prisma } from '../generated/prisma/client.js';
 import { EventCategory } from '../generated/prisma/enums.js';
+
+const { Decimal } = Prisma;
 
 export const MAX_SEATS = 100_000;
 
@@ -84,5 +87,45 @@ export const listEventsQuerySchema = z.strictObject({
   sortOrder: z.enum(['asc', 'desc'], { error: 'Sort order must be asc or desc' }).default('asc'),
 });
 
+/** Forms often send empty fields ("?name="); treat blank values as "no filter". */
+const optionalFilter = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    schema.optional(),
+  );
+
+const isoDateTime = z.iso
+  .datetime({ offset: true, error: 'Must be an ISO 8601 date-time with a timezone' })
+  .transform((value) => new Date(value));
+
+export const searchEventsQuerySchema = listEventsQuerySchema
+  .extend({
+    name: optionalFilter(z.string().trim().max(100, 'Name must be at most 100 characters')),
+    venue: optionalFilter(z.string().trim().max(100, 'Venue must be at most 100 characters')),
+    category: optionalFilter(z.enum(EventCategory, { error: 'Unknown category' })),
+    startDate: optionalFilter(isoDateTime),
+    endDate: optionalFilter(isoDateTime),
+    minPrice: optionalFilter(money),
+    maxPrice: optionalFilter(money),
+  })
+  .superRefine((query, ctx) => {
+    // Compared as Decimals, never as floats.
+    if (query.minPrice && query.maxPrice && new Decimal(query.minPrice).gt(query.maxPrice)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['maxPrice'],
+        message: 'Maximum price must be greater than or equal to minimum price',
+      });
+    }
+    if (query.startDate && query.endDate && query.startDate > query.endDate) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['endDate'],
+        message: 'End date must be on or after start date',
+      });
+    }
+  });
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
+export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;

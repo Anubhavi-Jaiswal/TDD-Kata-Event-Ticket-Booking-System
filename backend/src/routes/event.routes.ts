@@ -7,6 +7,7 @@ import {
   createEventSchema,
   eventIdParamSchema,
   listEventsQuerySchema,
+  searchEventsQuerySchema,
 } from '../validators/event.validators.js';
 
 export const eventRouter = Router();
@@ -14,7 +15,9 @@ export const eventRouter = Router();
 // Auth runs before validation: an anonymous caller gets 401, not details about the body.
 const adminOnly = [authenticate, authorize('ADMIN')];
 
-eventRouter.get('/', validate({ query: listEventsQuerySchema }), eventController.list);
+eventRouter.get('/', validate({ query: listEventsQuerySchema }), eventController.search);
+// Must be registered BEFORE '/:id', otherwise "search" is treated as an event id.
+eventRouter.get('/search', validate({ query: searchEventsQuerySchema }), eventController.search);
 eventRouter.get('/:id', validate({ params: eventIdParamSchema }), eventController.getById);
 
 eventRouter.post('/', ...adminOnly, validate({ body: createEventSchema }), eventController.create);

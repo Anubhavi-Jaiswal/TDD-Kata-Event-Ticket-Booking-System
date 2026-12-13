@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { eventService } from '../services/event.service.js';
 import { sendSuccess } from '../utils/apiResponse.js';
-import type { ListEventsQuery } from '../validators/event.validators.js';
+import type { SearchEventsQuery } from '../validators/event.validators.js';
 
 export const eventController = {
   async create(req: Request, res: Response) {
@@ -9,9 +9,10 @@ export const eventController = {
     sendSuccess(res, { status: 201, message: 'Event created', data: event });
   },
 
-  async list(req: Request, res: Response) {
-    const { events, meta } = await eventService.listUpcoming(
-      req.query as unknown as ListEventsQuery,
+  /** Handles both list and search: validate() has already parsed req.query. */
+  async search(req: Request, res: Response) {
+    const { events, meta } = await eventService.searchUpcoming(
+      req.query as unknown as SearchEventsQuery,
     );
     sendSuccess(res, { message: 'Events retrieved', data: events, meta });
   },

@@ -157,6 +157,14 @@ describe('GET /api/events/search', () => {
     expect(underscore.body.data).toEqual([]);
   });
 
+  it('still finds names that really contain % or _', async () => {
+    await createEvent({ eventCode: 'PCT', name: '100% Vinyl Night' });
+
+    const res = await search({ name: '100%' });
+
+    expect(codes(res)).toEqual(['PCT']);
+  });
+
   it.each([
     [{ category: 'KARAOKE' }, 'category'],
     [{ minPrice: 'cheap' }, 'minPrice'],
