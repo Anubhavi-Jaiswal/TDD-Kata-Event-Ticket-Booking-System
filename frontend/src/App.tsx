@@ -1,3 +1,13 @@
+import { createBrowserRouter, RouterProvider } from 'react-router';
+import { ToastProvider } from './contexts/ToastContext.tsx';
+import { routes } from './routes/AppRoutes.tsx';
+
+const router = createBrowserRouter(routes);
+
 export default function App() {
-  return <h1>Encore</h1>;
+  return (
+    <ToastProvider>
+      <RouterProvider router={router} />
+    </ToastProvider>
+  );
 }
