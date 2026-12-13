@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { makeAdmin } from '../test/fixtures.ts';
 import { renderRoute } from '../test/renderRoute.tsx';
@@ -69,6 +69,6 @@ describe('main layout', () => {
   it('sets the document title per page', async () => {
     renderRoute('/bookings', { as: makeAdmin() });
     await screen.findByRole('heading', { level: 1, name: 'My bookings' });
-    expect(document.title).toBe('My bookings · Encore');
+    await waitFor(() => expect(document.title).toBe('My bookings · Encore'));
   });
 });

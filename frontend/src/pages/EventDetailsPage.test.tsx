@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { daysFromNow, makeBooking, makeEvent, makeUser } from '../test/fixtures.ts';
 import { created, deferred, fail, ok } from '../test/mockApi.ts';
@@ -37,7 +37,8 @@ describe('EventDetailsPage: details', () => {
     expect(panel().getByText('₹1,499.50')).toBeInTheDocument();
     expect(panel().getByText('150 seats left')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /back to events/i })).toHaveAttribute('href', '/');
-    expect(document.title).toBe('Jazz Under the Stars · Encore');
+    // The title is set in an effect, just after the render above.
+    await waitFor(() => expect(document.title).toBe('Jazz Under the Stars · Encore'));
   });
 
   it('shows a not-found page for an unknown event', async () => {

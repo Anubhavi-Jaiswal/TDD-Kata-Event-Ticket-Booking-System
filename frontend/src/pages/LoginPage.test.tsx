@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { makeUser } from '../test/fixtures.ts';
 import { deferred, fail, ok } from '../test/mockApi.ts';
@@ -64,7 +64,8 @@ describe('LoginPage', () => {
     reply.resolve(ok({ user: alice, token: 'new.jwt' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Welcome back, Alice!');
-    expect(router.state.location.pathname).toBe('/');
+    // GuestRoute redirects in an effect after the render that shows the toast.
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(tokenStorage.get()).toBe('new.jwt');
   });
 
