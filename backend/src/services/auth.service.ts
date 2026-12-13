@@ -43,4 +43,10 @@ export const authService = {
     const { passwordHash: _hash, ...user } = found;
     return { user, token: signToken(user) };
   },
+
+  async getCurrentUser(userId: string): Promise<PublicUser> {
+    const user = await userRepository.findById(userId);
+    if (!user) throw new UnauthorizedError('User no longer exists');
+    return user;
+  },
 };
