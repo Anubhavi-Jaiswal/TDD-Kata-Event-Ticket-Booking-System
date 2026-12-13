@@ -65,6 +65,13 @@ describe('applyServerErrors', () => {
     );
   });
 
+  it('does not treat inherited object names in a message as field mappings', () => {
+    const { message, setError } = run(new ApiError(409, 'constructor'), { 'Email is taken': 'email' });
+
+    expect(message).toBe('constructor');
+    expect(setError).not.toHaveBeenCalled();
+  });
+
   it('gives a generic message for anything that is not an ApiError', () => {
     expect(run(new TypeError('x is undefined')).message).toBe(
       'Something went wrong. Please try again.',
