@@ -53,11 +53,13 @@ export async function createBooking({
   eventId,
   tickets = 1,
   status = 'CONFIRMED',
+  bookedAt,
 }: {
   userId: string;
   eventId: string;
   tickets?: number;
   status?: 'CONFIRMED' | 'CANCELLED';
+  bookedAt?: Date;
 }) {
   const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
   return prisma.booking.create({
@@ -66,6 +68,7 @@ export async function createBooking({
       eventId,
       tickets,
       status,
+      bookedAt,
       ticketPriceAtBooking: event.ticketPrice,
       totalPrice: event.ticketPrice.mul(tickets),
     },
