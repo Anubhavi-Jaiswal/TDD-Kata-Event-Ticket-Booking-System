@@ -11,7 +11,9 @@ const EVENT = '2027-03-14T14:00:00.000Z'; // 19:30 in India
 
 describe('formatEventDate', () => {
   it('shows the date and time in the viewer’s time zone', () => {
-    expect(formatEventDate(EVENT)).toBe('Sun, 14 Mar 2027 · 7:30 pm');
+    // Punctuation comes from the runtime's ICU data, so assert the parts, not exact commas.
+    const text = formatEventDate(EVENT);
+    expect(text).toMatch(/^Sun, 14 Mar,? 2027 · 7:30 pm$/);
   });
 });
 
