@@ -97,7 +97,12 @@ export function MainLayout() {
         </div>
       </header>
 
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
+      {/* Scroll margins match the sticky header (two rows on phones), so jumps land below it. */}
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 scroll-mt-26 px-4 py-10 sm:scroll-mt-17 sm:px-6"
+      >
         <Outlet />
       </main>
 
