@@ -1,0 +1,611 @@
+openapi: 3.1.0
+info:
+  title: Event Ticket Booking API
+  version: 1.0.0
+  description: |
+    REST API for discovering events, booking tickets and managing events.
+
+    **Conventions**
+    - Every response uses an envelope: `{ success, message, data, meta? }` on success,
+      `{ success: false, message, errors: [{ field, message }] }` on failure.
+    - Money is always a **string** with two decimals (e.g. `"49.90"`), never a float.
+    - Date-times are ISO 8601 and must include a timezone on input; responses are UTC (`Z`).
+    - Protected endpoints need `Authorization: Bearer <JWT>` from login or register.
+    - Status codes: 400 invalid input, 401 not authenticated, 403 not allowed,
+      404 not found, 409 conflict with current state (duplicate, not enough seats,
+      event started, already cancelled, event has bookings), 413 body too large.
+servers:
+  - url: /api
+tags:
+  - name: Auth
+  - name: Events
+  - name: Bookings
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new USER account
+      description: Public registration always creates a USER. Unknown fields such as `role` are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Registered and logged in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '409':
+          description: Email is already registered
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+              example: { success: false, message: Email is already registered, errors: [] }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401':
+          description: Wrong email or password (same message for both)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+              example: { success: false, message: Invalid email or password, errors: [] }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Get the current user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The authenticated user
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /events:
+    get:
+      tags: [Events]
+      summary: List upcoming events
+      description: Only events starting after the current server time. Paginated and sortable.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+      responses:
+        '200': { $ref: '#/components/responses/EventPage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [Events]
+      summary: Create an event (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateEventRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/SingleEvent' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/DuplicateEventCode' }
+
+  /events/search:
+    get:
+      tags: [Events]
+      summary: Search upcoming events
+      description: |
+        All filters are optional and combine with AND. Blank values are ignored.
+        Past events are never returned, even if `startDate` is in the past.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+        - name: name
+          in: query
+          description: Case-insensitive substring of the event name
+          schema: { type: string, maxLength: 100 }
+        - name: venue
+          in: query
+          description: Case-insensitive substring of the venue
+          schema: { type: string, maxLength: 100 }
+        - name: category
+          in: query
+          schema: { $ref: '#/components/schemas/Category' }
+        - name: startDate
+          in: query
+          description: Earliest event date-time (inclusive)
+          schema: { type: string, format: date-time }
+        - name: endDate
+          in: query
+          description: Latest event date-time (inclusive); must be on or after startDate
+          schema: { type: string, format: date-time }
+        - name: minPrice
+          in: query
+          description: Minimum ticket price (inclusive)
+          schema: { $ref: '#/components/schemas/Money' }
+        - name: maxPrice
+          in: query
+          description: Maximum ticket price (inclusive); must be >= minPrice
+          schema: { $ref: '#/components/schemas/Money' }
+      responses:
+        '200': { $ref: '#/components/responses/EventPage' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+
+  /events/{id}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      tags: [Events]
+      summary: Get one event
+      description: Returns the event even if it has already started (clients disable booking).
+      responses:
+        '200': { $ref: '#/components/responses/SingleEvent' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/EventNotFound' }
+    put:
+      tags: [Events]
+      summary: Update an event (admin)
+      description: |
+        Partial update of descriptive fields, date and price. Seat counts cannot be changed
+        here (use add-seats). Existing bookings keep their original ticket price.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateEventRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/SingleEvent' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/EventNotFound' }
+        '409': { $ref: '#/components/responses/DuplicateEventCode' }
+    delete:
+      tags: [Events]
+      summary: Delete an event (admin)
+      description: Refused with 409 if the event has any bookings, including cancelled ones.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id: { type: string, format: uuid }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/EventNotFound' }
+        '409':
+          description: The event has bookings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+              example:
+                { success: false, message: Cannot delete an event that has bookings, errors: [] }
+
+  /events/{id}/add-seats:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      tags: [Events]
+      summary: Add seats to an event (admin)
+      description: Increases totalSeats and availableSeats atomically. Total capacity is capped at 100000.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [seats]
+              properties:
+                seats: { type: integer, minimum: 1, maximum: 100000, example: 50 }
+      responses:
+        '200': { $ref: '#/components/responses/SingleEvent' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/EventNotFound' }
+        '409':
+          description: Capacity would exceed the maximum
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+              example: { success: false, message: Total seats cannot exceed 100000, errors: [] }
+
+  /events/{id}/book:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      tags: [Bookings]
+      summary: Book tickets for an event
+      description: |
+        Atomic: seats are checked and reserved in one conditional database update inside a
+        transaction, so concurrent requests can never oversell an event.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tickets]
+              properties:
+                tickets:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                  description: A JSON integer; strings such as "2" are rejected
+                  example: 2
+      responses:
+        '201': { $ref: '#/components/responses/SingleBooking' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/EventNotFound' }
+        '409':
+          description: Not enough seats, or the event has already started
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+              examples:
+                notEnoughSeats:
+                  value:
+                    { success: false, message: 'Not enough seats available: 2 left', errors: [] }
+                started:
+                  value: { success: false, message: Event has already started, errors: [] }
+
+  /bookings/me:
+    get:
+      tags: [Bookings]
+      summary: List my bookings
+      description: All of the caller's bookings (confirmed and cancelled), newest first.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The caller's bookings
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Booking' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /bookings/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Bookings]
+      summary: Cancel my booking
+      description: |
+        Only the owner can cancel, only before the event starts, and only once. The status
+        change and seat restoration happen in one transaction, exactly once.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/SingleBooking' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The booking belongs to another user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+              example:
+                { success: false, message: You can only cancel your own bookings, errors: [] }
+        '404':
+          description: Booking not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+              example: { success: false, message: Booking not found, errors: [] }
+        '409':
+          description: Already cancelled, or the event has already started
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+              example: { success: false, message: Booking is already cancelled, errors: [] }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    EventId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+    SortBy:
+      name: sortBy
+      in: query
+      schema:
+        type: string
+        enum: [eventDate, ticketPrice, name, createdAt]
+        default: eventDate
+    SortOrder:
+      name: sortOrder
+      in: query
+      schema: { type: string, enum: [asc, desc], default: asc }
+
+  responses:
+    ValidationFailed:
+      description: Invalid input; one entry per invalid field
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            success: false
+            message: Validation failed
+            errors: [{ field: tickets, message: Tickets must be a whole number }]
+    Unauthorized:
+      description: Missing, invalid or expired token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example: { success: false, message: Token expired, errors: [] }
+    Forbidden:
+      description: Authenticated but not allowed (e.g. not an admin)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example: { success: false, message: Admin access required, errors: [] }
+    EventNotFound:
+      description: No event with this id
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example: { success: false, message: Event not found, errors: [] }
+    DuplicateEventCode:
+      description: Another event already uses this code (case-insensitive)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example: { success: false, message: Event code already exists, errors: [] }
+    SingleEvent:
+      description: The event
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/SuccessBase'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Event' }
+    EventPage:
+      description: One page of upcoming events
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/SuccessBase'
+              - type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Event' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+    SingleBooking:
+      description: The booking
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/SuccessBase'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Booking' }
+
+  schemas:
+    SuccessBase:
+      type: object
+      required: [success, message]
+      properties:
+        success: { const: true }
+        message: { type: string }
+    ErrorEnvelope:
+      type: object
+      required: [success, message, errors]
+      properties:
+        success: { const: false }
+        message: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string, example: tickets }
+              message: { type: string }
+    Money:
+      type: string
+      pattern: '^\d{1,8}(\.\d{1,2})?$'
+      description: Decimal amount as a string, at most 2 decimal places
+      example: '49.90'
+    Category:
+      type: string
+      enum: [MUSIC, SPORTS, CONFERENCE, THEATRE, COMEDY, WORKSHOP, FESTIVAL, OTHER]
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [USER, ADMIN] }
+        createdAt: { type: string, format: date-time }
+    AuthEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessBase'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                user: { $ref: '#/components/schemas/User' }
+                token: { type: string, description: JWT, valid for JWT_EXPIRES_IN (default 1h) }
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100, example: Alice Doe }
+        email: { type: string, format: email, example: alice@example.com }
+        password:
+          type: string
+          minLength: 8
+          description: 8-72 bytes with at least one letter and one number
+          example: secret123
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, example: alice@example.com }
+        password: { type: string, example: secret123 }
+    Event:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        eventCode: { type: string, example: JAZZ-NIGHT-01 }
+        name: { type: string }
+        venue: { type: string }
+        category: { $ref: '#/components/schemas/Category' }
+        description: { type: string }
+        eventDate: { type: string, format: date-time }
+        ticketPrice: { $ref: '#/components/schemas/Money' }
+        totalSeats: { type: integer }
+        availableSeats: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreateEventRequest:
+      type: object
+      additionalProperties: false
+      required: [eventCode, name, venue, category, description, eventDate, ticketPrice, totalSeats]
+      properties:
+        eventCode:
+          type: string
+          pattern: '^[A-Za-z0-9-]{3,20}$'
+          description: Stored uppercase; must be unique (case-insensitive)
+          example: JAZZ-2027
+        name: { type: string, minLength: 1, maxLength: 150, example: Jazz Under the Stars }
+        venue: { type: string, minLength: 1, maxLength: 150, example: Riverside Amphitheatre }
+        category: { $ref: '#/components/schemas/Category' }
+        description: { type: string, minLength: 1, maxLength: 5000 }
+        eventDate:
+          type: string
+          format: date-time
+          description: Must be in the future and include a timezone
+          example: '2027-03-01T19:30:00+05:30'
+        ticketPrice:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: number
+              minimum: 0
+        totalSeats: { type: integer, minimum: 1, maximum: 100000, example: 200 }
+    UpdateEventRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Any non-empty subset; totalSeats and availableSeats are not allowed
+      properties:
+        eventCode: { type: string, pattern: '^[A-Za-z0-9-]{3,20}$' }
+        name: { type: string, minLength: 1, maxLength: 150 }
+        venue: { type: string, minLength: 1, maxLength: 150 }
+        category: { $ref: '#/components/schemas/Category' }
+        description: { type: string, minLength: 1, maxLength: 5000 }
+        eventDate: { type: string, format: date-time }
+        ticketPrice:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: number
+              minimum: 0
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        totalItems: { type: integer }
+        totalPages: { type: integer }
+        hasNextPage: { type: boolean }
+        hasPrevPage: { type: boolean }
+    Booking:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        eventId: { type: string, format: uuid }
+        tickets: { type: integer }
+        ticketPriceAtBooking: { $ref: '#/components/schemas/Money' }
+        totalPrice: { $ref: '#/components/schemas/Money' }
+        status: { type: string, enum: [CONFIRMED, CANCELLED] }
+        bookedAt: { type: string, format: date-time }
+        cancelledAt: { type: [string, 'null'], format: date-time }
+        updatedAt: { type: string, format: date-time }
+        event:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            eventCode: { type: string }
+            name: { type: string }
+            venue: { type: string }
+            category: { $ref: '#/components/schemas/Category' }
+            eventDate: { type: string, format: date-time }

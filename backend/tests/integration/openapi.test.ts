@@ -51,14 +51,19 @@ async function fetchSpec(): Promise<Spec> {
   return res.body;
 }
 
+const HTTP_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete']);
+
+/** Path items may also hold shared keys such as `parameters`; only HTTP verbs are operations. */
 function operationsOf(spec: Spec) {
   return Object.entries(spec.paths).flatMap(([path, methods]) =>
-    Object.entries(methods).map(([method, op]) => ({
-      key: `${method.toUpperCase()} ${path}`,
-      method,
-      path,
-      op,
-    })),
+    Object.entries(methods)
+      .filter(([method]) => HTTP_METHODS.has(method))
+      .map(([method, op]) => ({
+        key: `${method.toUpperCase()} ${path}`,
+        method,
+        path,
+        op,
+      })),
   );
 }
 
