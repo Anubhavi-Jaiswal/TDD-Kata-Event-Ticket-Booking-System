@@ -14,9 +14,13 @@ import { fieldClasses, TextField } from '../ui/TextField.tsx';
 /** Filters behind the "More filters" toggle on phones: everything but the name. */
 const EXTRA_FIELDS = ['venue', 'category', 'from', 'to', 'minPrice', 'maxPrice'] as const;
 
+const sameFilters = (a: Filters, b: Filters) =>
+  (Object.keys(EMPTY_FILTERS) as Array<keyof Filters>).every((key) => a[key] === b[key]);
+
 /**
- * The search form. It keeps its own draft until submitted; the parent remounts it (via
- * `key`) when the applied filters change from outside, e.g. "Clear filters".
+ * The search form. It keeps its own draft until submitted, and resets the draft when the
+ * applied filters change from outside ("Clear filters", back/forward). It is never
+ * remounted for that, so the focused field keeps focus after a search.
  */
 export function EventFiltersForm({
   initial,
@@ -31,6 +35,16 @@ export function EventFiltersForm({
   // Phones only: start open if any hidden filter is applied, so nothing applied is hidden.
   const [expanded, setExpanded] = useState(activeExtras > 0);
   const panelId = useId();
+
+  // Adjust state while rendering when the prop changes (React's recommended alternative
+  // to an effect): https://react.dev/learn/you-might-not-need-an-effect
+  const [applied, setApplied] = useState(initial);
+  if (!sameFilters(applied, initial)) {
+    setApplied(initial);
+    setDraft(initial);
+    setErrors({});
+    if (activeExtras > 0) setExpanded(true);
+  }
   const set = (key: keyof Filters) => (e: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
 

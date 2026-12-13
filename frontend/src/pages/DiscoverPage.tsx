@@ -43,13 +43,13 @@ export function DiscoverPage() {
         description="Concerts, theatre, sport and more — find something worth leaving the house for."
       />
 
-      <EventFiltersForm
-        key={JSON.stringify(appliedFilters)}
-        initial={appliedFilters}
-        onApply={applyFilters}
-      />
+      <EventFiltersForm initial={appliedFilters} onApply={applyFilters} />
 
-      <section id="results" aria-labelledby="results-heading" className="mt-8 scroll-mt-24">
+      <section
+        id="results"
+        aria-labelledby="results-heading"
+        className="mt-8 scroll-mt-30 sm:scroll-mt-21"
+      >
         {/* Gives the h3 event cards a parent heading for screen-reader navigation. */}
         <h2 id="results-heading" className="sr-only">
           Events
