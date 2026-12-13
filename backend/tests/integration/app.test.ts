@@ -16,6 +16,15 @@ describe('App shell', () => {
     });
   });
 
+  it('allows browser requests only from the configured CORS origins', async () => {
+    // Tests use the default CORS_ORIGIN, the local frontend.
+    const allowed = await request(app).get('/api/health').set('Origin', 'http://localhost:5173');
+    const other = await request(app).get('/api/health').set('Origin', 'https://evil.example');
+
+    expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+    expect(other.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
   it('unknown routes return 404 with the error envelope', async () => {
     const res = await request(app).get('/api/does-not-exist');
 

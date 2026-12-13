@@ -14,9 +14,21 @@ describe('parseEnv', () => {
       DATABASE_URL: valid.DATABASE_URL,
       JWT_SECRET: valid.JWT_SECRET,
       JWT_EXPIRES_IN: '1h',
-      CORS_ORIGIN: 'http://localhost:5173',
+      CORS_ORIGIN: ['http://localhost:5173'],
       BCRYPT_SALT_ROUNDS: 12,
     });
+  });
+
+  it('accepts several CORS origins separated by commas, ignoring spaces and trailing slashes', () => {
+    expect(
+      parseEnv({ ...valid, CORS_ORIGIN: 'https://encore.vercel.app/, https://encore.example.com' })
+        .CORS_ORIGIN,
+    ).toEqual(['https://encore.vercel.app', 'https://encore.example.com']);
+  });
+
+  it('rejects a CORS origin that is not an http(s) origin', () => {
+    expect(() => parseEnv({ ...valid, CORS_ORIGIN: 'encore.vercel.app' })).toThrow(/CORS_ORIGIN/);
+    expect(() => parseEnv({ ...valid, CORS_ORIGIN: '*' })).toThrow(/CORS_ORIGIN/);
   });
 
   it('rejects a bcrypt cost outside 4-15', () => {
