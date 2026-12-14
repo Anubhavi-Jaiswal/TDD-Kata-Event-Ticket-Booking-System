@@ -1,0 +1,64 @@
+move forward with deployment preparation and final submission. I don't want to spend more time discussing the plan. Please execute the remaining tasks.
+1. Make the repository deployment-ready
+Use this deployment setup:
+
+* Frontend: Vercel
+* Backend: Render
+* Database: Managed PostgreSQL (Neon or Render PostgreSQL)
+
+Make the necessary repository changes:
+
+* Add the Vercel SPA rewrite configuration.
+* Verify the backend supports production deployment.
+* Verify Prisma migrations can run using the production database.
+* Verify the frontend reads its API URL from VITE_API_URL.
+* Ensure CORS supports the deployed frontend URL through environment variables.
+* Add or update .env.example files.
+* Ensure no secrets or local database credentials are committed.
+
+2. Complete documentation
+
+* Finish README.md.
+* Add deployment instructions for Vercel, Render and PostgreSQL.
+* Document all required environment variables.
+* Include actual test results in docs/TEST_REPORT.md.
+* Include screenshots of the actual application.
+* Complete the My AI Usage section using factual information from our development session. Do not invent my personal experiences or decisions.
+
+3. AI conversation history
+Inspect whether the complete original Claude conversation can be exported.
+If it can, save the original export in prompts/ without summarizing or modifying it.
+If manual export is required, tell me exactly how to export it. Do not fabricate a transcript.
+4. Final verification
+Run:
+
+* Backend tests.
+* Frontend tests.
+* TypeScript checks.
+* Linting.
+* Production builds.
+* Git status verification.
+
+Fix only genuine failures.
+5. Git
+Commit all completed repository changes using descriptive commit messages and the required AI co-author trailer.
+6. Deployment handoff
+Prepare everything so I only need to:
+
+* Create the hosting accounts.
+* Create the PostgreSQL database.
+* Enter the environment variables.
+* Deploy the services.
+
+Do not ask me unnecessary questions or wait for permission for ordinary repository changes.
+At the end, provide:
+
+1. Completed tasks.
+2. Actual test results.
+3. Git commit hash.
+4. Files changed.
+5. Exact manual steps remaining for me.
+6. Deployment URLs once actually available.
+
+IMPORTANT: Do not claim deployment, tests, screenshots, or transcript exports are complete unless they have actually been verified.
+Let's finish the assessment now.

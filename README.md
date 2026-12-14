@@ -370,6 +370,76 @@ Captured from the running app (local dev servers with seeded data) on 2026-12-13
 |---|---|---|
 | ![Discover on a phone](docs/screenshots/discover-mobile.png) | ![Event details on a phone](docs/screenshots/event-details-mobile.png) | ![My bookings on a phone](docs/screenshots/my-bookings-mobile.png) |
 
+## My AI Usage
+
+### 1. Which AI tools were used
+
+- **Claude Code** (model: Claude Opus 5.5), in the Claude desktop app's Code tab. It was one session on 13–14 December 2026; the app automatically summarised it twice when its context filled up.
+- The prompts I gave it are in [`prompts/`](prompts/), copied verbatim from the session record.
+
+### 2. Which tasks each tool helped with
+
+I started each phase from the master prompt, and Claude Code carried it out:
+
+| Area | Work |
+|---|---|
+| Planning (Phase 0) | Analysed the requirements and wrote the blueprint ([docs/BLUEPRINT.md](docs/BLUEPRINT.md)): 20 decisions on unclear requirements, the schema, the API contract, the concurrency strategy and the roadmap. |
+| Backend (Phases 1–5) | Express API, Prisma schema and migrations, JWT authentication and roles, events, the booking engine with concurrency tests, and the OpenAPI docs. |
+| Frontend (Phases 6–9) | React app, forms, booking flow, admin dashboard, accessibility and responsive fixes. |
+| Verification | Ran the tests, type checks, lint and builds after each change, and drove the real app in a browser against the real backend. |
+| Docs and deployment | README, test report, screenshots, and the Vercel and Render configuration. |
+| Git | Made every commit, each with an AI co-author trailer. |
+
+### 3. How AI-generated code was reviewed and tested
+
+- **Tests first:** every behaviour has tests that were run and **seen failing** before the code was written. The 39 `(red)` commits in the history record this.
+- **Evidence:** nothing was accepted as passing without command output. The final numbers in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) come from that output.
+- **Mutation checks:** rules were deliberately broken one at a time to prove the tests catch them. Tests caught 14 of 15 frontend mutants; the survivor turned out to be equivalent code.
+- **Repeated runs:** these exposed two flaky frontend tests, which checked results before React had updated. They now wait for the update.
+- **Browser runs** against the real backend and database found bugs the unit tests had missed. Each was reproduced by a failing test before it was fixed.
+- **Production rehearsal:** the production deploy was rehearsed on an empty database before handing deployment over.
+
+### 4. Which implementation decisions were made independently
+
+These came from me and set the direction for the AI:
+- **The requirements:** the stack, the two roles, and the security rule that public sign-up always creates a USER, while ADMINs come only from a seed script.
+- **The process rules:** strict TDD, the AI co-author trailer, no secrets in Git, and no claims without proof.
+- **Approval before code:** the Phase 0 blueprint was approved before any code was written, and each phase was started only after the previous one was checked.
+- **Scope:** I stopped Phase 9 polishing to move to finalization.
+- **Hosting:** I chose Vercel for the frontend, Render for the API and Neon for PostgreSQL.
+
+### 5. How AI helped identify bugs and edge cases
+
+- **Edge cases covered by tests:**
+  - 20 users racing for 5 seats.
+  - Simultaneous cancels of one booking.
+  - Double clicks, and sessions expiring mid-booking.
+  - Lookups by inherited object names such as `?sort=constructor`.
+  - The 72-byte bcrypt limit with emoji, and timezone date boundaries.
+  - NUL bytes and oversized request bodies.
+- **Real bugs found and fixed:**
+  - A logout redirect race.
+  - Lookups that accepted inherited object keys.
+  - Keyboard focus lost on page changes, busy buttons and cancels.
+  - Accessibility errors: heading order, landmarks and an invalid list.
+  - The admin page scrolling sideways on phones.
+  - A Render config that defaulted to a paid plan.
+
+### 6. What I learned from using AI
+
+- **Planning first paid off.** Settling the unclear requirements up front, before any code, meant every rule could be tested and nothing was ambiguous later.
+- **Tests that are seen failing are the real safety net.** Passing tests alone weren't enough: a logout bug passed its unit test and only appeared in the real browser.
+- **AI output needs checking against reality.** Library behaviour had to be confirmed against the versions actually installed, and deployment defaults against what the host really does; the paid Render plan is an example.
+- **Clear, phased instructions give better results** than one large request, and each phase is easier to review.
+
+### 7. Limitations of AI-generated suggestions
+
+- **Passing unit tests weren't enough:** some bugs only showed up in a real browser.
+- **The first fix was sometimes wrong:** awaiting navigation before logout, for example, didn't fix the race, so fixes were re-checked in the running app.
+- **Some generated tests were flaky or misnamed** at first, and had to be found and corrected.
+- **Defaults were sometimes assumed rather than checked:** the first `render.yaml` didn't set a plan, so Render chose a paid one.
+- **It can't judge priorities:** when to stop polishing and ship was my call.
+
 ## Known limitations
 
 - **Session storage:** the JWT is kept in `localStorage` (readable by injected scripts, though React escapes all output). There are no refresh tokens; after the expiry (1h) the user logs in again.

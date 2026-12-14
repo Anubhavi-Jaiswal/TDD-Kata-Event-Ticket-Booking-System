@@ -1,0 +1,30 @@
+We have spent too much time on Phase 9. I want to finalize this assessment now.
+Please switch to FINALIZATION MODE.
+Follow these instructions:
+
+1. Stop unnecessary UI polishing and repeated browser automation.
+2. Do not introduce new features or refactor code that is already working.
+3. Complete one practical responsive check at mobile, tablet and desktop sizes. Fix only critical layout-breaking issues.
+4. Capture actual screenshots of the working application for the README.
+5. Run the essential verification commands:
+   * Backend tests.
+   * Frontend tests.
+   * TypeScript type checks.
+   * ESLint.
+   * Production builds for frontend and backend.
+6. If something fails, fix only genuine issues related to the assessment requirements.
+7. Do not repeatedly rerun the entire test suite unless a code change requires it.
+8. Verify that all mandatory API endpoints and business rules are implemented.
+9. Update README with setup instructions, architecture, test results, screenshots and My AI Usage.
+10. Verify that prompts/ contains the required actual AI conversation history. Do not fabricate or summarize exports.
+11. Check Git status and ensure all completed work is committed with the required AI co-author trailer.
+
+Important:
+
+* Do not claim anything passed without actual command output.
+* Do not skip mandatory assessment requirements.
+* Do not deploy unless everything else is complete.
+* Do not spend time on cosmetic improvements.
+
+Give me a final report showing completed requirements, test results, remaining issues and the latest Git commit.
+Target: Finish finalization in the next 15-20 minutes if no critical issues are discovered.
