@@ -6,6 +6,9 @@ services:
   - type: web
     name: encore-api
     runtime: node
+    # Without this, Render creates Blueprint web services on the paid Starter plan.
+    # Free instances sleep after ~15 minutes idle; the first request then takes ~1 minute.
+    plan: free
     rootDir: backend
     # --include=dev: the TypeScript compiler, Prisma CLI and tsx (used by the seed) are
     # devDependencies, and Render installs with NODE_ENV=production.
